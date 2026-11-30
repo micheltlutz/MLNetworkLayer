@@ -27,10 +27,11 @@ jobs:
         uses: actions/checkout@v6
 
       # Package.swift: swift-tools-version 6.0 — requer Xcode 16+ (Swift 6).
-      - name: Xcode 16
+      # Sem versão fixa: o pacote tem de passar no Xcode estável mais recente do runner.
+      - name: Xcode estável mais recente
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "16"
+          xcode-version: latest-stable
 
       - name: Versões da toolchain
         run: |
@@ -45,3 +46,6 @@ jobs:
 
       - name: Testes unitários
         run: swift test -v
+
+      - name: Testes dos scripts de release
+        run: Scripts/release.test.sh
