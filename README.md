@@ -1,6 +1,6 @@
 # 🚀 MLNetworkLayer
 
-[![Swift](https://img.shields.io/badge/Swift-6.0-orange.svg)](https://swift.org)
+[![Swift](https://img.shields.io/badge/Swift-6.2-orange.svg)](https://swift.org)
 [![Platform](https://img.shields.io/badge/Platform-iOS%20%7C%20macOS%20%7C%20tvOS%20%7C%20watchOS%20%7C%20visionOS-lightgrey.svg)](https://developer.apple.com)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/Version-3.0.1-green.svg)](https://github.com/micheltlutz/MLNetworkLayer)
@@ -11,7 +11,7 @@ Uma camada de rede moderna, type-safe e baseada em Swift Concurrency para aplica
 
 ## ✨ Características
 
-- ✅ **Swift 6.0+** com suporte completo a concorrência
+- ✅ **Swift 6.2+** com suporte completo a concorrência
 - ✅ **async/await** API moderna e limpa
 - ✅ **Sendable** conformance para thread-safety
 - ✅ **Type-safe** com Codable
@@ -29,8 +29,10 @@ Uma camada de rede moderna, type-safe e baseada em Swift Concurrency para aplica
 ## 📋 Requisitos
 
 - iOS 15.0+ / macOS 12.0+ / tvOS 15.0+ / watchOS 8.0+ / visionOS 1.0+
-- Xcode 16.0+
-- Swift 6.0+
+- Xcode 26+
+- Swift 6.2+
+
+A linha 3.0.x continua compatível com Xcode 16 / Swift 6.0.
 
 ## 📦 Instalação
 
@@ -56,6 +58,73 @@ O catálogo DocC do módulo fica em [`Sources/MLNetworkLayer/MLNetworkLayer.docc
 No **Xcode**: abra o pacote ou um projeto que dependa dele, depois **Product → Build Documentation** para navegar na documentação gerada a partir dos comentários `///` e do bundle `.docc`.
 
 Modelos de resposta usados com `NetworkManager` devem ser `Decodable` **e** `Sendable` (por exemplo `struct User: Codable, Sendable`), alinhados à verificação estrita de concorrência do Swift 6.
+
+## 🆕 API da 4.0 (em `main`, ainda não lançada)
+
+A 4.0 traz um cliente novo, que convive com `NetworkManager` até a remoção da API antiga:
+
+```swift
+import Foundation
+import MLNetworkLayer
+
+// Em módulos com MainActor como isolamento padrão, declare os modelos como `nonisolated struct`.
+struct User: Codable, Sendable { let id: Int; let name: String }
+struct NewUser: Encodable, Sendable { let name: String }
+struct APIErrorBody: Decodable { let reason: String? }
+
+// Cada rota carrega o tipo que devolve.
+enum API {
+    static var users: Request<[User]> { .get("/users") }
+    static func create(_ payload: NewUser) -> Request<User> { .post("/users", body: payload) }
+    static func delete(id: Int) -> Request<Void> { .delete("/users/\(id)") }
+}
+
+let client = APIClient(
+    baseURL: URL(string: "https://api.example.com/v1")!,
+    defaultHeaders: ["Authorization": "Bearer token"],
+    decoder: {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+)
+
+do {
+    let users = try await client.send(API.users)
+    let created = try await client.send(API.create(NewUser(name: "Ana")))
+    try await client.send(API.delete(id: created.id))
+    print(users.count)
+} catch {
+    // `error` já é `NetworkError`: o `switch` é exaustivo, sem `as?`.
+    switch error {
+    case .http(let failure):
+        print(failure.statusCode, failure.decode(APIErrorBody.self)?.reason ?? "")
+    case .transport(let urlError):
+        print("sem resposta:", urlError.code)
+    case .decoding(let decodingError, _):
+        print("resposta inesperada:", decodingError)
+    case .cancelled:
+        break
+    case .invalidURL, .encoding, .unknown:
+        print(error)
+    }
+}
+```
+
+Em testes, troque a rede por um `HTTPTransport` com respostas fixas:
+
+```swift
+struct StubTransport: HTTPTransport {
+    func send(_ request: URLRequest) async throws -> (data: Data, response: HTTPURLResponse) {
+        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        return (Data(#"[{"id":1,"name":"Ana"}]"#.utf8), response)
+    }
+}
+
+let client = APIClient(baseURL: URL(string: "https://api.test")!, transport: StubTransport())
+```
+
+As seções abaixo descrevem a API da linha 3.x (`NetworkManager`).
 
 ## 🚀 Início Rápido
 
