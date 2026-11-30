@@ -48,7 +48,12 @@ let package = Package(
     platforms: [.macOS(.v15)],
     dependencies: [.package(path: "<path to this repository>")],
     targets: [
-        .target(name: "TodoApp", dependencies: ["MLNetworkLayer"], swiftSettings: appSettings),
+        // `package:` is the directory name of the checkout, which is the identity of a local package.
+        .target(
+            name: "TodoApp",
+            dependencies: [.product(name: "MLNetworkLayer", package: "<directory name of the checkout>")],
+            swiftSettings: appSettings
+        ),
         .testTarget(name: "TodoAppTests", dependencies: ["TodoApp"], swiftSettings: appSettings),
     ]
 )
@@ -154,7 +159,7 @@ These last corrections were checked by compiling them (both `catch` forms, the e
 
 ### How the skill's code is checked
 
-The second and third Swift blocks of `SKILL.md` (the example and its test) are extracted as they are and built in a package whose module uses MainActor as the default isolation; the test must pass.
+The example and its test in `SKILL.md` (the two Swift blocks under "One example") are extracted as they are and built in a package whose module uses MainActor as the default isolation; the test must pass.
 
 ### Found while testing
 

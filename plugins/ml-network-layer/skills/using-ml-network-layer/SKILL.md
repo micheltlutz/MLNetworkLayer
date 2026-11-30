@@ -18,6 +18,16 @@ In 4.x those 3.x types (also `ResponseHeader` and `ResourceCreated`) still compi
 
 The package's documentation and deprecation messages are in Portuguese; Portuguese text quoted on this page is literal.
 
+**Declaring the dependency.** The repository is `ml-network-layer`; the product and the module are `MLNetworkLayer`. In a `Package.swift` name both:
+
+```swift
+.package(url: "https://github.com/micheltlutz/ml-network-layer.git", from: "4.0.0")
+// in the target:
+.product(name: "MLNetworkLayer", package: "ml-network-layer")
+```
+
+`package:` is the last component of the URL (or of the path, for a local checkout). `import MLNetworkLayer` does not change.
+
 ## The whole API (4.x)
 
 Signatures to read, not code to paste.
@@ -211,6 +221,7 @@ For a request body, assert on `sent.httpBody`; set `encoder.outputFormatting = [
 | `type 'Any' cannot conform to 'Encodable'` | `body:` takes `Encodable & Sendable`: a struct, or a dictionary with one value type such as `[String: String]` |
 | `type 'Void' cannot conform to 'Decodable'` on `response(for:)` | There is no `Request<Void>` variant. Use `send`; the status and headers of a body-less response are not available to the caller in 4.0 |
 | `cannot specialize non-generic type 'Request'` | The app has its own `Request`: write `MLNetworkLayer.Request<T>` |
+| `product 'MLNetworkLayer' required by package '...' target '...' not found` | The dependency was written as the plain string `"MLNetworkLayer"`: use `.product(name: "MLNetworkLayer", package: "ml-network-layer")` |
 | `cannot find 'APIClient' in scope` | The project resolved 3.x, or the target lacks the `MLNetworkLayer` product or the import |
 | `'NetworkManager' is deprecated: Use APIClient e Request<Response>` | 3.x API in 4.x: move the call to `APIClient` |
 | `.decoding` on a 204 or an empty body | Declare the route as `Request<Void>` |
