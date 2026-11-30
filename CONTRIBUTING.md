@@ -30,6 +30,7 @@ Scripts/check-doc-snippets.sh
 - **Concorrência estrita.** O pacote compila em modo Swift 6 com as upcoming features do `Package.swift`. Código novo não usa `@unchecked Sendable`.
 - **API pública documentada** com `///`, em português.
 - **Sem texto para o usuário final** na biblioteca: erros carregam dados, e o app decide o que mostrar.
+- **Skill para agentes de IA.** Mudou a API pública? Atualize `plugins/ml-network-layer/skills/using-ml-network-layer/SKILL.md`, repita os testes de [`docs/skill-checks.md`](docs/skill-checks.md) e suba a `version` do `plugin.json`.
 - **Exemplos que compilam.** Blocos abertos com ` ```swift ` no `README.md` e no `DOCUMENTATION.md` são compilados no CI. Para trechos que não formam um programa (fragmentos, código da API antiga), abra o bloco com ` ```swift ignore `.
 
 ## Commits e pull requests

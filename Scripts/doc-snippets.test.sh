@@ -63,6 +63,34 @@ check "arquivo sem blocos swift gera programa vazio" \
 "$scripts/check-doc-snippets.sh" --extract "$work/inexistente.md" >/dev/null 2>&1
 check "arquivo inexistente é erro" "1" "$?"
 
+# O diretório do repositório pode ter um nome diferente do produto (o repositório é `ml-network-layer`,
+# o produto é `MLNetworkLayer`). Um pacote mínimo com esse desencontro tem de compilar os exemplos.
+repo="$work/nome-diferente-do-produto"
+mkdir -p "$repo/Scripts" "$repo/Sources/MLNetworkLayer"
+cp "$scripts/check-doc-snippets.sh" "$repo/Scripts/"
+cat > "$repo/Package.swift" <<'MANIFEST'
+// swift-tools-version: 6.2
+import PackageDescription
+let package = Package(
+    name: "MLNetworkLayer",
+    products: [.library(name: "MLNetworkLayer", targets: ["MLNetworkLayer"])],
+    targets: [.target(name: "MLNetworkLayer")]
+)
+MANIFEST
+echo 'public let marker = "ok"' > "$repo/Sources/MLNetworkLayer/Marker.swift"
+printf '# Exemplo\n\n```swift\nprint(marker)\n```\n' > "$repo/README.md"
+printf '# Guia\n\n```swift\nlet copy = marker\nprint(copy)\n```\n' > "$repo/DOCUMENTATION.md"
+
+output="$(bash "$repo/Scripts/check-doc-snippets.sh" 2>&1)"
+status=$?
+if [[ $status -eq 0 ]]; then
+    echo "ok   - compila os exemplos quando o diretório não tem o nome do produto"
+else
+    echo "FAIL - compila os exemplos quando o diretório não tem o nome do produto"
+    echo "$output" | grep -E 'error' | head -3 | sed 's/^/       /'
+    failures=$((failures + 1))
+fi
+
 echo
 if [[ $failures -eq 0 ]]; then
     echo "Todos os testes de exemplos passaram."

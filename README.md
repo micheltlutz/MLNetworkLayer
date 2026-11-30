@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="plugins/ml-network-layer/icon.png" width="128" height="128" alt="Ícone do MLNetworkLayer: três camadas empilhadas com um grafo de rede no topo">
+</p>
+
 # MLNetworkLayer
 
 [![Swift](https://img.shields.io/badge/Swift-6.2-orange.svg)](https://swift.org)
@@ -230,6 +234,22 @@ Cancelar a `Task` que aguarda a chamada resulta em `NetworkError.cancelled`.
 - [CHANGELOG.md](CHANGELOG.md): histórico de versões.
 
 A API da linha 3.x (`NetworkManager`, `RequestConfig`, `ErrorHandler`) continua disponível na 4.0, marcada como deprecated, e será removida na 5.0.
+
+## Agentes de IA
+
+O repositório traz um plugin do Claude Code com a skill `using-ml-network-layer`: a API da 4.x numa página, as regras de concorrência que travam o build e uma tabela de sintoma e correção. É o que um agente deve ler **antes** de abrir o código-fonte do pacote.
+
+```text
+/plugin marketplace add micheltlutz/ml-network-layer
+/plugin install ml-network-layer@ml-network-layer
+```
+
+Outros agentes (Cursor, Codex e afins) podem usar o mesmo texto, que é Markdown puro: [`plugins/ml-network-layer/skills/using-ml-network-layer/SKILL.md`](plugins/ml-network-layer/skills/using-ml-network-layer/SKILL.md). Num projeto que depende do pacote, esse arquivo já está no checkout do SwiftPM, na versão que o projeto resolveu.
+
+- [README do plugin](plugins/ml-network-layer/README.md): o que a skill faz, instalação e como trabalhar nela.
+- [`docs/skill-checks.md`](docs/skill-checks.md): perguntas e tarefa usadas para testar a skill, com os resultados.
+
+Ao mudar a API pública, atualize a skill e repita os testes.
 
 ## Publicando uma versão
 
