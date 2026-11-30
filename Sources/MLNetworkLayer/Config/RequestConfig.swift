@@ -76,7 +76,7 @@ public struct RequestConfig: RequestConfigProtocol, @unchecked Sendable {
                 headers: [String: String] = [:],
                 bundleClass: AnyClass? = nil,
                 dateDecodeStrategy: JSONDecoder.DateDecodingStrategy? = nil,
-                debugMode: Bool = true) {
+                debugMode: Bool = false) {
         self.scheme = scheme
         self.host = host
         self.path = path

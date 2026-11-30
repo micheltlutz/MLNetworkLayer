@@ -5,7 +5,7 @@ import Foundation
 /// ## Concorrência
 /// - A API `async` é segura para chamadas concorrentes no mesmo `NetworkManager`: cada operação usa um
 ///   ``JSONDecoder`` próprio, evitando condições de corrida na decodificação.
-/// - ``URLSession/data(for:)`` propaga o cancelamento da `Task` que aguarda a chamada.
+/// - Cancelar a `Task` que aguarda a chamada cancela a requisição e lança `CancellationError`.
 ///
 /// ## Sessão e `networkServiceType`
 /// Se você omitir o parâmetro `session` no inicializador designado,
@@ -44,33 +44,53 @@ public final class NetworkManager: Sendable {
         return decoder
     }
 
-    private func validateStatusCode(with code: Int) throws {
-        switch code {
-        case 200...299:
-            break
+    /// Lança ``HTTPStatusFailure`` para qualquer status fora de 2xx, preservando o código real.
+    private func validateStatusCode(with code: Int) throws(HTTPStatusFailure) {
+        guard (200...299).contains(code) == false else { return }
+        throw HTTPStatusFailure(
+            statusCode: code,
+            defaultError: NetworkErrors.HTTPErrors(rawValue: code) ?? NetworkErrors.requestFailure
+        )
+    }
 
-        case 400:
-            throw NetworkErrors.HTTPErrors.badRequest
-
-        case 401:
-            throw NetworkErrors.HTTPErrors.unauthorized
-
-        case 403:
-            throw NetworkErrors.HTTPErrors.forbidden
-
-        case 404:
-            throw NetworkErrors.HTTPErrors.notFound
-
-        case 408:
-            throw NetworkErrors.HTTPErrors.timeOut
-
-        case 500:
-            throw NetworkErrors.HTTPErrors.internalServerError
-
-        default:
-            throw NetworkErrors.decoderFailure
+    /// Monta o `URLRequest` ou devolve o ``ErrorHandler`` correspondente à falha de construção.
+    private func makeURLRequest(with config: RequestConfigProtocol) throws(ErrorHandler) -> URLRequest {
+        do {
+            return try config.createUrlRequest()
+        } catch {
+            switch error {
+            case .invalidURL:
+                throw ErrorHandler(defaultError: NetworkErrors.malformedUrl)
+            case .invalidBody:
+                throw ErrorHandler(defaultError: NetworkErrors.requestFailure)
+            }
         }
     }
+
+    /// Converte uma falha de transporte no erro entregue ao chamador.
+    ///
+    /// Cancelamento é devolvido como `CancellationError`, para não chegar ao app como erro apresentável.
+    private func transportError(from error: any Error) -> any Error {
+        if error is CancellationError {
+            return error
+        }
+        switch (error as? URLError)?.code {
+        case .cancelled?:
+            return CancellationError()
+        case .networkConnectionLost?:
+            return ErrorHandler(defaultError: NetworkErrors.connectionLost)
+        case .notConnectedToInternet?:
+            return ErrorHandler(defaultError: NetworkErrors.notConnected)
+        default:
+            return ErrorHandler(defaultError: NetworkErrors.requestFailure)
+        }
+    }
+}
+
+/// Resposta HTTP fora de 2xx: status real e o erro que fornece a mensagem padrão.
+private struct HTTPStatusFailure: Error {
+    let statusCode: Int
+    let defaultError: any NetworkErrorsProtocol
 }
 
 // MARK: - NetworkManagerProtocol
@@ -108,9 +128,7 @@ extension NetworkManager: NetworkManagerProtocol {
     }
 
     private func networkRequestAsync<T: Decodable & Sendable, H: Decodable & Sendable>(with config: RequestConfigProtocol) async throws -> (object: T, header: H?) {
-        guard let urlRequest = config.createUrlRequest() else {
-            throw ErrorHandler(defaultError: NetworkErrors.malformedUrl)
-        }
+        let urlRequest = try makeURLRequest(with: config)
 
         do {
             let (data, response) = try await session.data(for: urlRequest)
@@ -119,7 +137,11 @@ extension NetworkManager: NetworkManagerProtocol {
                 throw NetworkErrors.unknownFailure
             }
 
-            try validateStatusCode(with: httpResponse.statusCode)
+            do {
+                try validateStatusCode(with: httpResponse.statusCode)
+            } catch {
+                throw ErrorHandler(statusCode: error.statusCode, data: data, defaultError: error.defaultError)
+            }
 
             let decoder = makeJSONDecoder(dateStrategy: config.dateDecodeStrategy)
             let objectHeader = try? decodeHeaderWith(decoder: decoder, object: H.self, data: httpResponse.allHeaderFields)
@@ -131,20 +153,12 @@ extension NetworkManager: NetworkManagerProtocol {
 
         } catch let error as NetworkErrors {
             throw ErrorHandler(statusCode: error.code, data: nil, defaultError: error)
-        } catch let error as NetworkErrors.HTTPErrors {
-            throw ErrorHandler(statusCode: error.code, data: nil, defaultError: error)
         } catch is DecodingError {
             throw ErrorHandler(defaultError: NetworkErrors.decoderFailure)
         } catch let error as ErrorHandler {
             throw error
         } catch {
-            if (error as NSError).code == NetworkErrors.connectionLost.code {
-                throw ErrorHandler(defaultError: NetworkErrors.connectionLost)
-            } else if (error as NSError).code == NetworkErrors.notConnected.code {
-                throw ErrorHandler(defaultError: NetworkErrors.notConnected)
-            } else {
-                throw ErrorHandler(defaultError: NetworkErrors.requestFailure)
-            }
+            throw transportError(from: error)
         }
     }
 
@@ -186,8 +200,11 @@ extension NetworkManager: NetworkManagerProtocol {
         with config: RequestConfigProtocol,
         completion: @escaping @Sendable (Result<(object: T, header: H?), ErrorHandler>) -> Void
     ) {
-        guard let urlRequest = config.createUrlRequest() else {
-            completion(.failure(ErrorHandler(defaultError: NetworkErrors.malformedUrl)))
+        let urlRequest: URLRequest
+        do {
+            urlRequest = try makeURLRequest(with: config)
+        } catch {
+            completion(.failure(error))
             return
         }
 
@@ -215,8 +232,15 @@ extension NetworkManager: NetworkManagerProtocol {
                     }
                 } catch let error as NetworkErrors {
                     self.genericCatchError(urlRequest: urlRequest, data: data, error: error, config: config, completion: completion)
-                } catch let error as NetworkErrors.HTTPErrors {
-                    self.genericCatchError(urlRequest: urlRequest, data: data, error: error, config: config, completion: completion)
+                } catch let failure as HTTPStatusFailure {
+                    self.genericCatchError(
+                        urlRequest: urlRequest,
+                        data: data,
+                        statusCode: failure.statusCode,
+                        error: failure.defaultError,
+                        config: config,
+                        completion: completion
+                    )
                 } catch is DecodingError {
                     self.genericCatchError(urlRequest: urlRequest, data: data, error: NetworkErrors.decoderFailure, config: config, completion: completion)
                 } catch {
@@ -274,7 +298,9 @@ extension NetworkManager {
 
     private func genericCatchError<T, R>(
         urlRequest: URLRequest,
-        data: Data?, error: R,
+        data: Data?,
+        statusCode: Int? = nil,
+        error: R,
         config: RequestConfigProtocol,
         completion: @escaping @Sendable (Result<T, ErrorHandler>) -> Void
     ) where R: NetworkErrorsProtocol {
@@ -286,7 +312,7 @@ extension NetworkManager {
                                 curl: urlRequest.curlString)
         }
         #endif
-        completion(.failure(ErrorHandler(statusCode: error.code, data: data, defaultError: error)))
+        completion(.failure(ErrorHandler(statusCode: statusCode ?? error.code, data: data, defaultError: error)))
     }
 }
 

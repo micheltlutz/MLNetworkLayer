@@ -34,7 +34,7 @@ struct RequestConfigTests {
         #expect(config.scheme == "https")
         #expect(config.method == .get)
         #expect(config.parametersEncoding == .url)
-        #expect(config.debugMode == true)
+        #expect(config.debugMode == false)
         #expect(config.provider == .network)
     }
 
@@ -61,8 +61,7 @@ struct RequestConfigTests {
             method: .get
         )
 
-        let urlRequest = config.createUrlRequest()
-        let request = try #require(urlRequest)
+        let request = try config.createUrlRequest()
         #expect(request.url?.absoluteString == "https://api.example.com/users/123")
         #expect(request.httpMethod == "GET")
     }
@@ -77,7 +76,7 @@ struct RequestConfigTests {
             parameters: ["q": "swift", "page": 1]
         )
 
-        let urlRequest = try #require(config.createUrlRequest())
+        let urlRequest = try config.createUrlRequest()
         let absolute = try #require(urlRequest.url?.absoluteString)
         #expect(absolute.contains("q=swift"))
         #expect(absolute.contains("page=1"))
@@ -93,7 +92,7 @@ struct RequestConfigTests {
             parameters: ["name": "John", "email": "john@example.com"]
         )
 
-        let urlRequest = try #require(config.createUrlRequest())
+        let urlRequest = try config.createUrlRequest()
         #expect(urlRequest.httpBody != nil)
         #expect(urlRequest.value(forHTTPHeaderField: "Content-Type") == "application/json")
     }
@@ -106,7 +105,7 @@ struct RequestConfigTests {
             port: 8080
         )
 
-        let urlRequest = try #require(config.createUrlRequest())
+        let urlRequest = try config.createUrlRequest()
         let absolute = try #require(urlRequest.url?.absoluteString)
         #expect(absolute.contains(":8080"))
     }
@@ -122,7 +121,7 @@ struct RequestConfigTests {
             ]
         )
 
-        let urlRequest = try #require(config.createUrlRequest())
+        let urlRequest = try config.createUrlRequest()
         #expect(urlRequest.value(forHTTPHeaderField: "Authorization") == "Bearer token123")
         #expect(urlRequest.value(forHTTPHeaderField: "Custom-Header") == "CustomValue")
     }
@@ -159,31 +158,30 @@ struct RequestConfigTests {
             path: "/users"
         )
 
-        let urlRequest = try #require(config.createUrlRequest())
+        let urlRequest = try config.createUrlRequest()
         #expect(urlRequest.httpMethod == "GET")
     }
 
-    @Test(arguments: [HTTPMethod.get, .post, .put, .patch, .delete, .head])
-    func configurationUsesHTTPMethodOnURLRequest(method: HTTPMethod) throws {
+    /// O método tem de sair exatamente como no HTTP, incluindo os que o Foundation não normaliza.
+    @Test(arguments: [
+        (HTTPMethod.get, "GET"),
+        (HTTPMethod.post, "POST"),
+        (HTTPMethod.put, "PUT"),
+        (HTTPMethod.patch, "PATCH"),
+        (HTTPMethod.delete, "DELETE"),
+        (HTTPMethod.head, "HEAD"),
+        (HTTPMethod.options, "OPTIONS"),
+        (HTTPMethod.connect, "CONNECT"),
+        (HTTPMethod.trace, "TRACE")
+    ])
+    func configurationUsesHTTPMethodOnURLRequest(method: HTTPMethod, expected: String) throws {
         let config = RequestConfig(
             host: "api.example.com",
             path: "/test",
             method: method
         )
 
-        let urlRequest = try #require(config.createUrlRequest())
-        #expect(urlRequest.httpMethod == method.rawValue)
-    }
-
-    @Test(arguments: [HTTPMethod.options, .connect, .trace])
-    func configurationSetsEdgeCaseHTTPMethods(method: HTTPMethod) throws {
-        let config = RequestConfig(
-            host: "api.example.com",
-            path: "/test",
-            method: method
-        )
-
-        let urlRequest = try #require(config.createUrlRequest())
-        #expect(urlRequest.httpMethod != nil)
+        let urlRequest = try config.createUrlRequest()
+        #expect(urlRequest.httpMethod == expected)
     }
 }

@@ -45,21 +45,27 @@ public protocol RequestConfigProtocol: Sendable {
     var bundleClass: AnyClass? { get set }
 }
 
+/// Motivo pelo qual um ``RequestConfigProtocol`` não pôde virar `URLRequest`.
+enum RequestBuildFailure: Error {
+    /// Esquema, host, caminho ou porta não formam uma URL válida.
+    case invalidURL
+    /// `parameters` contém valores que não são JSON (por exemplo `UUID` ou `Date`).
+    case invalidBody
+}
+
 extension RequestConfigProtocol {
     /// Monta um `URLRequest` a partir dos campos do protocolo.
-    func createUrlRequest() -> URLRequest? {
+    func createUrlRequest() throws(RequestBuildFailure) -> URLRequest {
         var urlComponents = URLComponents()
         urlComponents.scheme = scheme
         urlComponents.host = host
         urlComponents.path = path
         urlComponents.port = port
 
-        guard let url = urlComponents.url else { return nil }
+        guard let url = urlComponents.url else { throw .invalidURL }
 
         var request = URLRequest(url: url)
-        request.httpMethod = "\(method)"
-
-        var httpBody: Data?
+        request.httpMethod = method.rawValue
 
         if parameters.isEmpty == false {
             switch parametersEncoding {
@@ -69,14 +75,15 @@ extension RequestConfigProtocol {
                 request.setValue("application/x-www-form-urlencoded; charset=utf-8", forHTTPHeaderField: "Content-Type")
 
             case .body:
-                httpBody = try? JSONSerialization.data(withJSONObject: parameters, options: [])
+                // `JSONSerialization` lança exceção Objective-C para objetos inválidos; validar antes.
+                guard
+                    JSONSerialization.isValidJSONObject(parameters),
+                    let body = try? JSONSerialization.data(withJSONObject: parameters, options: [])
+                else { throw .invalidBody }
+                request.httpBody = body
                 request.setValue("application/json", forHTTPHeaderField: "Accept")
                 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             }
-        }
-
-        if let body = httpBody {
-            request.httpBody = body
         }
 
         request.allHTTPHeaderFields = headers
