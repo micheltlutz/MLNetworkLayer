@@ -1,853 +1,367 @@
-# 📚 Documentação MLNetworkLayer
+# Guia do MLNetworkLayer
 
-> **Versão:** 3.0.1 (`MLNetworkLayer.VERSION`)  
-> **Autor:** Michel Tlutz  
-> **Website:** [micheltlutz.me](https://micheltlutz.me)  
-> **GitHub:** [@micheltlutz](https://github.com/micheltlutz)
+> Versão 4.0.0 · [README](README.md) · [CHANGELOG](CHANGELOG.md)
 
-## 📋 Índice
-- [Visão Geral](#visão-geral)
-- [Arquitetura](#arquitetura)
-- [Componentes Principais](#componentes-principais)
-- [Fluxo de Requisição](#fluxo-de-requisição)
-- [Guia de Uso](#guia-de-uso)
-- [Exemplos Práticos](#exemplos-práticos)
-- [Tratamento de Erros](#tratamento-de-erros)
-- [Extensibilidade](#extensibilidade)
-- [Documentação DocC e concorrência](#documentação-docc-e-concorrência)
+- [Peças](#peças)
+- [Rotas](#rotas)
+- [Cliente](#cliente)
+- [Respostas](#respostas)
+- [Erros](#erros)
+- [Testes](#testes)
+- [Middlewares](#middlewares)
+- [Concorrência](#concorrência)
+- [Migração da 3.x para a 4.0](#migração-da-3x-para-a-40)
 
----
+## Peças
 
-## Documentação DocC e concorrência
+| Tipo | Papel |
+|---|---|
+| `Request<Response>` | Descreve uma chamada: método, caminho, query, cabeçalhos e corpo. O tipo de resposta faz parte da rota. |
+| `APIClient` | Executa as rotas contra uma `baseURL`, com cabeçalhos e codificadores configurados uma vez. |
+| `NetworkError` | Tudo o que o cliente lança. |
+| `HTTPTransport` | Quem de fato envia o `URLRequest`. `URLSessionTransport` em produção; um transporte fixo em testes. |
+| `Middleware` | Código em volta do transporte: autenticação, retry, log. |
 
-- **DocC:** pasta [`Sources/MLNetworkLayer/MLNetworkLayer.docc/`](Sources/MLNetworkLayer/MLNetworkLayer.docc/) com `MLNetworkLayer.md` (raiz do módulo) e `ConcurrencyAndSafety.md` (concorrência, cancelamento, contrato de `RequestConfig`).
-- **Xcode:** **Product → Build Documentation** para visualizar símbolos e artigos.
-- **`NetworkManager`:** instância `Sendable`; cada requisição usa um `JSONDecoder` dedicado (sem compartilhamento mutável entre tarefas).
-- **Tipos de resposta:** `T` e `H` em `request(with:)` devem ser `Decodable & Sendable`.
-- **`RequestConfig`:** permanece `@unchecked Sendable` por causa de `[String: Any]`; evite mutar a mesma instância durante uma requisição ativa.
+Uma requisição percorre: `APIClient` monta o `URLRequest` → middlewares, do primeiro ao último → transporte → validação do status → decodificação.
 
----
+## Rotas
 
-## 🎯 Visão Geral
-
-**MLNetworkLayer** é uma camada de abstração de rede robusta e flexível para aplicativos iOS/macOS, projetada para simplificar requisições HTTP com suporte a:
-
-- ✅ Requisições HTTP/HTTPS configuráveis
-- ✅ Decodificação automática JSON com Codable
-- ✅ Tratamento de erros tipado e detalhado
-- ✅ Suporte a Headers customizados
-- ✅ Debug mode com logs formatados e comandos cURL
-- ✅ Stub/Mock para testes
-- ✅ Configuração flexível de encoding (URL/Body)
-- ✅ Suporte a múltiplos métodos HTTP
-
-**Versão Atual:** 1.1.0
-
----
-
-## 🏗️ Arquitetura
-
-O projeto segue princípios de **Clean Architecture** e **Protocol-Oriented Programming**, organizando-se em:
-
-```
-MLNetworkLayer/
-├── Config/                  # Configurações de requisições
-│   ├── HTTPMethods.swift    # Enumeração de métodos HTTP
-│   ├── ParameterEncoding.swift  # Tipos de encoding
-│   └── RequestConfig.swift  # Implementação de configuração
-├── Entity/                  # Modelos de dados
-│   ├── DefaultError.swift   # Modelo de erro padrão
-│   ├── ResourceCreated.swift # Resposta de criação
-│   └── ResponseHeader.swift # Modelo de headers
-├── Errors/                  # Sistema de erros
-│   ├── ErrorHandler.swift   # Manipulador de erros
-│   ├── NetworkErrors.swift  # Erros de rede
-│   └── ResponseErrors.swift # Erros de resposta
-├── Extensions/              # Extensões utilitárias
-│   ├── Data+Extension.swift
-│   ├── String+Regex.swift
-│   ├── URLComponents+setQueryItems.swift
-│   └── URLRequest+Extension.swift
-├── Protocols/               # Contratos de interface
-│   ├── NetworkErrorsProtocol.swift
-│   ├── NetworkManagerProtocol.swift
-│   ├── NetworkRouteProtocol.swift
-│   └── RequestConfigProtocol.swift
-├── Provider/                # Tipos de provedores
-│   └── NetworkProvider.swift
-├── Stub/                    # Suporte a mocks
-│   └── NetworkStub.swift
-├── NetworkManager.swift     # Gerenciador principal
-└── MLNetworkLayer.swift     # Versão do framework
-```
-
-### 📐 Diagrama de Arquitetura
-
-```
-┌─────────────────┐
-│   Application   │
-└────────┬────────┘
-         │
-         v
-┌─────────────────────────┐
-│  NetworkManagerProtocol │ (Interface)
-└────────┬────────────────┘
-         │
-         v
-┌─────────────────┐
-│ NetworkManager  │ (Implementação)
-└────────┬────────┘
-         │
-         ├──> RequestConfig (Configuração)
-         ├──> URLSession (Apple SDK)
-         └──> ErrorHandler (Tratamento)
-```
-
----
-
-## 🔧 Componentes Principais
-
-### 1️⃣ NetworkManager
-
-**Responsabilidade:** Gerenciador central de requisições de rede.
-
-**Principais Características:**
-- Gerencia `URLSession` e `DispatchQueue`
-- Valida códigos de status HTTP
-- Decodifica respostas JSON automaticamente
-- Suporta modo debug com logs detalhados
-- Processa headers de resposta
-
-**Inicialização:**
-```swift
-public init(
-    queue: DispatchQueue = .main,
-    networkServiceType: NSURLRequest.NetworkServiceType = .responsiveData,
-    session: URLSession = URLSession(configuration: .default)
-)
-```
-
-**Método Principal:**
-```swift
-func request<T: Decodable, H: Decodable>(
-    with config: RequestConfigProtocol,
-    completion: @escaping (Result<(object: T, header: H?), ErrorHandler>) -> Void
-)
-```
-
----
-
-### 2️⃣ RequestConfig
-
-**Responsabilidade:** Configuração de requisições HTTP.
-
-**Propriedades:**
-- `scheme`: Protocolo (http/https)
-- `host`: Domínio do servidor
-- `path`: Caminho do endpoint
-- `port`: Porta (opcional)
-- `method`: Método HTTP
-- `parameters`: Parâmetros da requisição
-- `headers`: Headers customizados
-- `parametersEncoding`: Tipo de encoding (.url ou .body)
-- `dateDecodeStrategy`: Estratégia de decodificação de datas
-- `debugMode`: Flag de debug (padrão `false`)
-- `provider`: Tipo de provedor (.network ou .stub)
-
-**Exemplo de Uso:**
-```swift
-let config = RequestConfig(
-    scheme: "https",
-    host: "api.exemplo.com",
-    path: "/users",
-    method: .get,
-    encoding: .url,
-    parameters: ["page": 1],
-    headers: ["Authorization": "Bearer token"],
-    debugMode: true
-)
-```
-
----
-
-### 3️⃣ HTTPMethod
-
-**Enum** com todos os métodos HTTP suportados:
-- `.get` - Buscar recursos
-- `.post` - Criar recursos
-- `.put` - Atualizar recursos completos
-- `.patch` - Atualizar recursos parcialmente
-- `.delete` - Deletar recursos
-- `.head` - Obter headers apenas
-- `.options` - Verificar opções disponíveis
-- `.connect` - Estabelecer túnel
-- `.trace` - Loop-back de teste
-
----
-
-### 4️⃣ ParameterEncoding
-
-Define como os parâmetros são enviados:
+Agrupe as rotas num `enum` sem casos. Cada uma devolve um `Request` com o tipo de resposta.
 
 ```swift
-public enum ParameterEncoding {
-    case body  // JSON no corpo da requisição
-    case url   // Query parameters na URL
-}
-```
-
-**Quando usar:**
-- `.body` → POST, PUT, PATCH (enviar dados JSON)
-- `.url` → GET, DELETE (parâmetros na URL)
-
----
-
-### 5️⃣ Sistema de Erros
-
-#### NetworkErrors
-Erros específicos de rede:
-- `.decoderFailure` (-1001) - Falha ao decodificar JSON
-- `.malformedUrl` (-1002) - URL mal formatada
-- `.noData` (-1003) - Sem dados na resposta
-- `.requestFailure` (-1004) - Falha na requisição
-- `.connectionLost` (-1005) - Conexão perdida
-- `.unknownFailure` (-1006) - Erro desconhecido
-- `.notConnected` (-1009) - Sem conexão
-
-#### NetworkErrors.HTTPErrors
-Erros HTTP padrão:
-- `.badRequest` (400)
-- `.unauthorized` (401)
-- `.forbidden` (403)
-- `.notFound` (404)
-- `.timeOut` (408)
-- `.internalServerError` (500)
-
-#### ErrorHandler
-Struct que encapsula erros com:
-- `message`: Mensagem humanizada
-- `errorCode`: Código do erro (opcional)
-- `code`: Status HTTP (opcional)
-
----
-
-## 🔄 Fluxo de Requisição
-
-```
-1. Criar RequestConfig
-   ↓
-2. Passar para NetworkManager.request()
-   ↓
-3. NetworkManager cria URLRequest
-   ↓
-4. URLSession executa requisição
-   ↓
-5. Validação de status HTTP
-   ↓
-6. Decodificação JSON
-   ↓
-7. Retorno via completion handler
-   ↓
-8. Success ou Failure com ErrorHandler
-```
-
----
-
-## 📖 Guia de Uso
-
-### Setup Básico
-
-```swift
-import MLNetworkLayer
-
-// 1. Criar o gerenciador de rede
-let networkManager = NetworkManager()
-
-// 2. Configurar a requisição
-let config = RequestConfig(
-    host: "api.exemplo.com",
-    path: "/users/1",
-    method: .get
-)
-
-// 3. Fazer a requisição
-networkManager.request(with: config) { 
-    (result: Result<(object: User, header: ResponseHeader?), ErrorHandler>) in
-    
-    switch result {
-    case .success(let response):
-        print("Usuário: \(response.object)")
-        print("Headers: \(response.header)")
-        
-    case .failure(let error):
-        print("Erro: \(error.errorDescription ?? "")")
-    }
-}
-```
-
----
-
-## 💡 Exemplos Práticos
-
-### Exemplo 1: GET Request
-
-```swift
-struct User: Decodable {
-    let id: Int
-    let name: String
-    let email: String
-}
-
-let config = RequestConfig(
-    host: "jsonplaceholder.typicode.com",
-    path: "/users/1",
-    method: .get,
-    debugMode: true
-)
-
-networkManager.request(with: config) { 
-    (result: Result<(object: User, header: ResponseHeader?), ErrorHandler>) in
-    
-    switch result {
-    case .success(let response):
-        print("Nome: \(response.object.name)")
-        
-    case .failure(let error):
-        print("Erro: \(error.message)")
-    }
-}
-```
-
-### Exemplo 2: POST Request com Body
-
-```swift
-struct CreateUserRequest: Encodable {
-    let name: String
-    let email: String
-}
-
-struct UserResponse: Decodable {
-    let id: Int
-    let name: String
-    let email: String
-}
-
-let parameters: [String: Any] = [
-    "name": "João Silva",
-    "email": "joao@exemplo.com"
-]
-
-let config = RequestConfig(
-    host: "api.exemplo.com",
-    path: "/users",
-    method: .post,
-    encoding: .body,
-    parameters: parameters,
-    headers: [
-        "Authorization": "Bearer seu_token_aqui",
-        "Content-Type": "application/json"
-    ]
-)
-
-networkManager.request(with: config) { 
-    (result: Result<(object: UserResponse, header: ResponseHeader?), ErrorHandler>) in
-    
-    switch result {
-    case .success(let response):
-        print("Usuário criado com ID: \(response.object.id)")
-        
-    case .failure(let error):
-        print("Erro ao criar usuário: \(error.message)")
-    }
-}
-```
-
-### Exemplo 3: GET com Query Parameters
-
-```swift
-struct SearchResult: Decodable {
-    let results: [Item]
-    let total: Int
-}
-
-struct Item: Decodable {
-    let id: Int
-    let title: String
-}
-
-let config = RequestConfig(
-    host: "api.exemplo.com",
-    path: "/search",
-    method: .get,
-    encoding: .url,
-    parameters: [
-        "query": "swift",
-        "page": 1,
-        "limit": 20
-    ]
-)
-
-networkManager.request(with: config) { 
-    (result: Result<(object: SearchResult, header: ResponseHeader?), ErrorHandler>) in
-    
-    switch result {
-    case .success(let response):
-        print("Encontrados \(response.object.total) resultados")
-        
-    case .failure(let error):
-        print("Erro na busca: \(error.message)")
-    }
-}
-```
-
-### Exemplo 4: PUT Request
-
-```swift
-let updateParameters: [String: Any] = [
-    "name": "Nome Atualizado",
-    "email": "novo@email.com"
-]
-
-let config = RequestConfig(
-    host: "api.exemplo.com",
-    path: "/users/123",
-    method: .put,
-    encoding: .body,
-    parameters: updateParameters
-)
-
-networkManager.request(with: config) { 
-    (result: Result<(object: User, header: ResponseHeader?), ErrorHandler>) in
-    
-    switch result {
-    case .success(let response):
-        print("Usuário atualizado: \(response.object)")
-        
-    case .failure(let error):
-        print("Erro ao atualizar: \(error.message)")
-    }
-}
-```
-
-### Exemplo 5: DELETE Request
-
-```swift
-let config = RequestConfig(
-    host: "api.exemplo.com",
-    path: "/users/123",
-    method: .delete
-)
-
-// Para DELETE sem resposta, use ResourceCreated como tipo genérico
-networkManager.request(with: config) { 
-    (result: Result<(object: ResourceCreated, header: ResponseHeader?), ErrorHandler>) in
-    
-    switch result {
-    case .success:
-        print("Usuário deletado com sucesso")
-        
-    case .failure(let error):
-        print("Erro ao deletar: \(error.message)")
-    }
-}
-```
-
-### Exemplo 6: Custom Date Decoding
-
-```swift
-struct Post: Decodable {
+struct Article: Codable, Sendable {
     let id: Int
     let title: String
     let publishedAt: Date
 }
 
-let dateFormatter = DateFormatter()
-dateFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSZ"
+struct ArticleDraft: Encodable, Sendable {
+    let title: String
+}
 
-let config = RequestConfig(
-    host: "api.exemplo.com",
-    path: "/posts/1",
-    method: .get,
-    dateDecodeStrategy: .formatted(dateFormatter)
+enum Articles {
+    static func list(page: Int) -> Request<[Article]> {
+        .get("/articles", query: [URLQueryItem(name: "page", value: String(page))])
+    }
+
+    static func detail(id: Int) -> Request<Article> { .get("/articles/\(id)") }
+    static func create(_ draft: ArticleDraft) -> Request<Article> { .post("/articles", body: draft) }
+    static func rename(id: Int, to title: String) -> Request<Article> { .patch("/articles/\(id)", body: ["title": title]) }
+    static func delete(id: Int) -> Request<Void> { .delete("/articles/\(id)") }
+}
+```
+
+- **Caminho:** relativo à `baseURL`, sem percent-encoding. A barra inicial é opcional.
+- **Query:** `[URLQueryItem]`. O `+` em valores é enviado como `%2B`.
+- **Corpo:** qualquer `Encodable & Sendable`, codificado em JSON pelo encoder do cliente. `Content-Type: application/json` é definido quando há corpo.
+- **Outros métodos:** `Request(.head, "/articles")`.
+
+## Cliente
+
+```swift
+let client = APIClient(
+    baseURL: URL(string: "https://api.example.com/v1")!,
+    defaultHeaders: ["X-Client": "ios"],
+    decoder: {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    },
+    encoder: {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return encoder
+    }
+)
+```
+
+- **`baseURL`:** precisa de esquema e host; pode ter prefixo de caminho (`/v1`).
+- **Cabeçalhos:** `Accept: application/json` é o padrão; `defaultHeaders` o substituem, e os cabeçalhos da rota substituem os dois. Nomes não diferenciam maiúsculas.
+- **Codificadores:** as fábricas rodam a cada requisição, então não há estado compartilhado entre chamadas.
+- **Sessão:** o transporte padrão usa `URLSession.shared`. Para outra configuração, passe `transport: URLSessionTransport(session: suaSessão)`.
+
+O cliente é um valor imutável: crie um por API e reutilize.
+
+## Respostas
+
+```swift
+let articles = try await client.send(Articles.list(page: 1))        // [Article]
+try await client.send(Articles.delete(id: 7))                       // sem corpo
+
+let created = try await client.response(for: Articles.create(ArticleDraft(title: "Olá")))
+print(created.statusCode, created.header("Location") ?? "", created.value.id)
+```
+
+- Qualquer status fora de 2xx lança `NetworkError.http`.
+- Corpo vazio para um tipo decodificável lança `NetworkError.decoding`. Se a rota responde sem corpo, declare-a como `Request<Void>`.
+
+## Erros
+
+| Caso | Quando |
+|---|---|
+| `.http(HTTPFailure)` | O servidor respondeu com status fora de 2xx. Traz status, cabeçalhos e corpo. |
+| `.transport(URLError)` | Não houve resposta: sem conexão, timeout, DNS, TLS. |
+| `.decoding(DecodingError, body:)` | A resposta chegou, mas não bate com o tipo pedido. |
+| `.encoding(any Error)` | O corpo da requisição não pôde ser codificado. |
+| `.invalidURL(baseURL:path:)` | `baseURL` sem esquema ou host. |
+| `.cancelled` | A `Task` foi cancelada. |
+| `.unknown(any Error)` | Erro de um transporte ou middleware próprio. |
+
+O app normalmente converte `NetworkError` no seu próprio erro, num lugar só:
+
+```swift
+struct ServerError: Decodable {
+    let reason: String?
+}
+
+enum AppError: Error {
+    case offline
+    case sessionExpired
+    case conflict(String)
+    case server(status: Int)
+    case unexpected
+
+    init(_ error: NetworkError) {
+        switch error {
+        case .transport(let urlError) where urlError.code == .notConnectedToInternet:
+            self = .offline
+        case .http(let failure) where failure.statusCode == 401:
+            self = .sessionExpired
+        case .http(let failure) where failure.statusCode == 409:
+            self = .conflict(failure.decode(ServerError.self)?.reason ?? "")
+        case .http(let failure):
+            self = .server(status: failure.statusCode)
+        case .transport, .decoding, .encoding, .invalidURL, .cancelled, .unknown:
+            self = .unexpected
+        }
+    }
+}
+
+@MainActor
+func loadArticle(id: Int) async throws(AppError) -> Article {
+    do {
+        return try await client.send(Articles.detail(id: id))
+    } catch {
+        throw AppError(error)
+    }
+}
+```
+
+## Testes
+
+Um transporte de teste recebe o `URLRequest` pronto, então dá para conferir o que seria enviado e devolver a resposta que o teste precisa.
+
+```swift
+struct FixedTransport: HTTPTransport {
+    let status: Int
+    let body: String
+
+    func send(_ request: URLRequest) async throws -> TransportResponse {
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+        return (Data(body.utf8), response)
+    }
+}
+
+let conflictClient = APIClient(
+    baseURL: URL(string: "https://api.test")!,
+    transport: FixedTransport(status: 409, body: #"{"reason":"Título já existe"}"#)
 )
 
-networkManager.request(with: config) { 
-    (result: Result<(object: Post, header: ResponseHeader?), ErrorHandler>) in
-    
-    switch result {
-    case .success(let response):
-        print("Post publicado em: \(response.object.publishedAt)")
-        
-    case .failure(let error):
-        print("Erro: \(error.message)")
-    }
-}
-```
-
-### Exemplo 7: Usando Stub para Testes
-
-```swift
-// Crie um arquivo JSON no seu test bundle: "mock_user.json"
-// {
-//   "id": 1,
-//   "name": "Test User",
-//   "email": "test@example.com"
-// }
-
-class MyTestClass: XCTestCase {
-    func testUserFetch() {
-        let config = RequestConfig(
-            host: "api.exemplo.com", // não será usado
-            path: "mock_user", // nome do arquivo sem extensão
-            method: .get,
-            provider: .stub,
-            bundleClass: MyTestClass.self
-        )
-        
-        let expectation = self.expectation(description: "Stub request")
-        
-        networkManager.request(with: config) { 
-            (result: Result<(object: User, header: ResponseHeader?), ErrorHandler>) in
-            
-            switch result {
-            case .success(let response):
-                XCTAssertEqual(response.object.name, "Test User")
-                expectation.fulfill()
-                
-            case .failure(let error):
-                XCTFail("Erro: \(error.message)")
-            }
-        }
-        
-        waitForExpectations(timeout: 5.0)
-    }
-}
-```
-
-### Exemplo 8: Mudar DispatchQueue de Response
-
-```swift
-// Por padrão, as respostas vêm na main queue
-// Para mudar para background:
-
-let backgroundQueue = DispatchQueue.global(qos: .background)
-
-networkManager
-    .receive(on: backgroundQueue)
-    .request(with: config) { 
-        (result: Result<(object: User, header: ResponseHeader?), ErrorHandler>) in
-        
-        // Esta closure será executada no background
-        switch result {
-        case .success(let response):
-            // Processar dados pesados
-            let processedData = heavyProcessing(response.object)
-            
-            // Voltar para main thread para atualizar UI
-            DispatchQueue.main.async {
-                self.updateUI(with: processedData)
-            }
-            
-        case .failure(let error):
-            print("Erro: \(error.message)")
-        }
-    }
-```
-
----
-
-## 🚨 Tratamento de Erros
-
-### Estrutura de Erro
-
-```swift
 do {
-    // Código que pode falhar
-} catch let error as NetworkErrors {
-    print("Erro de rede: \(error.errorDescription ?? "")")
-    print("Código: \(error.code)")
-    
-    switch error {
-    case .notConnected:
-        // Mostrar mensagem de sem conexão
-        break
-    case .connectionLost:
-        // Tentar reconectar
-        break
-    case .decoderFailure:
-        // Problema com o formato dos dados
-        break
-    default:
-        break
-    }
-    
-} catch let error as NetworkErrors.HTTPErrors {
-    print("Erro HTTP: \(error.errorDescription ?? "")")
-    
-    switch error {
-    case .unauthorized:
-        // Redirecionar para login
-        break
-    case .notFound:
-        // Recurso não encontrado
-        break
-    case .internalServerError:
-        // Erro no servidor
-        break
-    default:
-        break
-    }
+    _ = try await conflictClient.send(Articles.create(ArticleDraft(title: "Olá")))
+} catch {
+    // AppError(error) == .conflict("Título já existe")
+    print(AppError(error))
 }
 ```
 
-### Tratamento via Result
+## Middlewares
+
+Cada middleware recebe a requisição e o resto da cadeia (`next`). Pode alterar a requisição, agir sobre a resposta ou responder sem chamar `next`. A resposta chega crua: status fora de 2xx ainda não virou erro.
+
+O primeiro da lista é o mais externo. Em `[LoggingMiddleware(), RetryMiddleware(), auth]`, o log vê uma única chamada, mesmo que o retry repita, e a autenticação roda a cada tentativa.
+
+### `RetryMiddleware`
+
+| | |
+|---|---|
+| Métodos repetidos | `GET`, `HEAD`, `PUT`, `DELETE`, `OPTIONS` |
+| Status repetidos | 408, 429, 500, 502, 503, 504 |
+| Falhas de rede repetidas | timeout, conexão perdida, sem internet, host inalcançável, DNS |
+| Nunca repete | `POST`, `PATCH`, outros 4xx, erros permanentes de transporte, cancelamento |
+| Espera | `baseDelay`, dobrando a cada tentativa, até `maxDelay` |
+
+O cabeçalho `Retry-After` não é lido.
+
+### `LoggingMiddleware`
+
+Uma linha por requisição, no nível debug do `os.Logger`:
+
+```
+GET https://api.example.com/v1/articles?page=1 → 200 in 12 ms, 1024 bytes
+```
+
+Corpos nunca são registrados. Com `includeHeaders: true`, os cabeçalhos da requisição entram no log e `Authorization`, `Proxy-Authorization`, `Cookie` e `X-API-Key` saem como `<redacted>`. Para outro sistema de log, use `LoggingMiddleware { linha in ... }`.
+
+### Um middleware próprio: renovar o token em 401
+
+O estado mutável (o token) fica num `actor`; requisições que recebem 401 ao mesmo tempo compartilham uma única renovação.
 
 ```swift
-networkManager.request(with: config) { 
-    (result: Result<(object: User, header: ResponseHeader?), ErrorHandler>) in
-    
-    switch result {
-    case .success(let response):
-        handleSuccess(response.object)
-        
-    case .failure(let errorHandler):
-        // errorHandler contém toda informação do erro
-        print("Mensagem: \(errorHandler.message)")
-        print("Código: \(errorHandler.code ?? -1)")
-        print("Error Code: \(errorHandler.errorCode ?? "")")
-        
-        if let statusCode = errorHandler.code {
-            switch statusCode {
-            case 401:
-                redirectToLogin()
-            case 404:
-                showNotFoundMessage()
-            case 500...599:
-                showServerErrorMessage()
-            default:
-                showGenericError(errorHandler.message)
-            }
+actor TokenStore {
+    private var token: String
+    private var renewal: Task<String, any Error>?
+    private let renew: @Sendable () async throws -> String
+
+    init(token: String, renew: @escaping @Sendable () async throws -> String) {
+        self.token = token
+        self.renew = renew
+    }
+
+    func current() -> String { token }
+
+    func renewed() async throws -> String {
+        if let renewal {
+            return try await renewal.value
         }
+        let task = Task { try await renew() }
+        renewal = task
+        defer { renewal = nil }
+        token = try await task.value
+        return token
     }
 }
-```
 
----
+struct TokenMiddleware: Middleware {
+    let store: TokenStore
 
-## 🔌 Extensibilidade
+    func intercept(_ request: URLRequest, next: any HTTPTransport) async throws -> TransportResponse {
+        var request = request
+        request.setValue("Bearer \(await store.current())", forHTTPHeaderField: "Authorization")
+        let first = try await next.send(request)
+        guard first.response.statusCode == 401 else { return first }
 
-### Criando um Protocolo de Rota
-
-```swift
-enum UserAPI {
-    case getUser(id: Int)
-    case createUser(name: String, email: String)
-    case updateUser(id: Int, name: String)
-    case deleteUser(id: Int)
+        request.setValue("Bearer \(try await store.renewed())", forHTTPHeaderField: "Authorization")
+        return try await next.send(request)
+    }
 }
 
-extension UserAPI: NetworkRouteProtocol {
+let tokens = TokenStore(token: "token-inicial") { "token-renovado" }
+let authenticatedClient = APIClient(
+    baseURL: URL(string: "https://api.example.com/v1")!,
+    middlewares: [LoggingMiddleware(), RetryMiddleware(), TokenMiddleware(store: tokens)]
+)
+```
+
+## Concorrência
+
+- `APIClient`, `Request` e os middlewares prontos são `Sendable`, sem `@unchecked`.
+- `send` e `response(for:)` são `@concurrent`: rede e decodificação correm fora do actor de quem chama, mesmo com `NonisolatedNonsendingByDefault` ligado.
+- Por isso o tipo de resposta precisa de uma conformidade a `Decodable` utilizável fora de qualquer actor. Em módulos com `MainActor` como isolamento padrão, declare modelos e payloads como `nonisolated struct`. Sem isso o compilador responde `main actor-isolated conformance ... cannot be used in @concurrent context`.
+- Um wrapper genérico sobre `send` deve exigir `T: Decodable & Sendable`.
+- `Middleware` recebe o resto da cadeia como `any HTTPTransport`, e não como closure, para que a conformidade compile igual em módulos com e sem as flags de concorrência do Swift 6.2.
+
+## Migração da 3.x para a 4.0
+
+A API da 3.x continua na 4.0, marcada como deprecated, e sai na 5.0. Dá para atualizar a dependência primeiro e migrar rota por rota.
+
+### O que deixa de compilar
+
+| 3.x | 4.0 |
+|---|---|
+| `request(with:completion:)` e `receive(on:)` | removidos; use a versão `async` ou o `APIClient` |
+| `NetworkManager(queue:)` | o parâmetro `queue` saiu |
+| `MLNetworkLayer.VERSION.rawValue` | `MLNetworkLayerVersion.current` |
+| `Data.value`, `Data.toString()`, `Data.toBase64()`, `URLComponents.setQueryItems(with:)`, `URLRequest.curlString` | deixaram de ser públicos |
+| `NetworkStub`, `ResponseErrors`, `sampleData` | removidos |
+| Xcode 16 / Swift 6.0 | Xcode 26+ / Swift 6.2+ |
+
+### De-para
+
+| 3.x | 4.0 |
+|---|---|
+| `NetworkManager()` | `APIClient(baseURL:)` |
+| `RequestConfig(scheme:host:port:path:)` | `baseURL` no cliente, caminho na rota |
+| `parameters` com `.body` | `body:` com um tipo `Encodable` |
+| `parameters` com `.url` | `query: [URLQueryItem]` |
+| `headers:` em cada config | `defaultHeaders` no cliente; `request.headers` na rota |
+| `dateDecodeStrategy:` em cada config | `decoder:` do cliente |
+| `debugMode: true` | `LoggingMiddleware()` |
+| `provider: .stub` e `bundleClass` | um `HTTPTransport` de teste |
+| `NetworkRouteProtocol` | `enum` com rotas que devolvem `Request` |
+| `(T, ResponseHeader?)` e `.0` | `send` devolve `T` |
+| `ResponseHeader` | `response(for:)` e `HTTPResponse` |
+| `ResourceCreated` para 204 | `Request<Void>` |
+| `ErrorHandler`, `NetworkErrors` | `NetworkError` |
+| `CancellationError` | `NetworkError.cancelled` |
+
+### Antes e depois
+
+Uma rota e a chamada, na 3.x:
+
+```swift ignore
+enum UserAPI: NetworkRouteProtocol {
+    case update(id: Int, name: String)
+    case delete(id: Int)
+
     var config: RequestConfigProtocol {
         switch self {
-        case .getUser(let id):
-            return RequestConfig(
-                host: "api.exemplo.com",
-                path: "/users/\(id)",
-                method: .get
-            )
-            
-        case .createUser(let name, let email):
-            return RequestConfig(
-                host: "api.exemplo.com",
-                path: "/users",
-                method: .post,
-                encoding: .body,
-                parameters: [
-                    "name": name,
-                    "email": email
-                ]
-            )
-            
-        case .updateUser(let id, let name):
-            return RequestConfig(
-                host: "api.exemplo.com",
-                path: "/users/\(id)",
-                method: .put,
-                encoding: .body,
-                parameters: ["name": name]
-            )
-            
-        case .deleteUser(let id):
-            return RequestConfig(
-                host: "api.exemplo.com",
-                path: "/users/\(id)",
-                method: .delete
-            )
+        case .update(let id, let name):
+            RequestConfig(host: "api.example.com", path: "/users/\(id)", method: .put,
+                          encoding: .body, parameters: ["name": name], dateDecodeStrategy: .iso8601)
+        case .delete(let id):
+            RequestConfig(host: "api.example.com", path: "/users/\(id)", method: .delete)
         }
     }
 }
 
-// Uso:
-let route = UserAPI.getUser(id: 123)
-networkManager.request(with: route.config) { 
-    (result: Result<(object: User, header: ResponseHeader?), ErrorHandler>) in
-    // Processar resultado
+let manager = NetworkManager()
+do {
+    let response: (User, ResponseHeader?) = try await manager.request(with: UserAPI.update(id: 1, name: "Ana").config)
+    show(response.0)
+    let _: (ResourceCreated, ResponseHeader?) = try await manager.request(with: UserAPI.delete(id: 1).config)
+} catch is CancellationError {
+    return
+} catch let error as ErrorHandler {
+    show(error.errorDescription ?? "", status: error.code)
 }
 ```
 
-### Criando um Service Layer
+Na 4.0:
 
-```swift
-protocol UserServiceProtocol {
-    func fetchUser(id: Int, completion: @escaping (Result<User, ErrorHandler>) -> Void)
-    func createUser(name: String, email: String, completion: @escaping (Result<User, ErrorHandler>) -> Void)
+```swift ignore
+enum UserAPI {
+    static func update(id: Int, name: String) -> Request<User> { .put("/users/\(id)", body: ["name": name]) }
+    static func delete(id: Int) -> Request<Void> { .delete("/users/\(id)") }
 }
 
-class UserService: UserServiceProtocol {
-    private let networkManager: NetworkManagerProtocol
-    
-    init(networkManager: NetworkManagerProtocol = NetworkManager()) {
-        self.networkManager = networkManager
-    }
-    
-    func fetchUser(id: Int, completion: @escaping (Result<User, ErrorHandler>) -> Void) {
-        let config = UserAPI.getUser(id: id).config
-        
-        networkManager.request(with: config) { 
-            (result: Result<(object: User, header: ResponseHeader?), ErrorHandler>) in
-            
-            switch result {
-            case .success(let response):
-                completion(.success(response.object))
-            case .failure(let error):
-                completion(.failure(error))
-            }
-        }
-    }
-    
-    func createUser(name: String, email: String, completion: @escaping (Result<User, ErrorHandler>) -> Void) {
-        let config = UserAPI.createUser(name: name, email: email).config
-        
-        networkManager.request(with: config) { 
-            (result: Result<(object: User, header: ResponseHeader?), ErrorHandler>) in
-            
-            switch result {
-            case .success(let response):
-                completion(.success(response.object))
-            case .failure(let error):
-                completion(.failure(error))
-            }
-        }
-    }
-}
-
-// Uso:
-let userService = UserService()
-userService.fetchUser(id: 123) { result in
-    switch result {
-    case .success(let user):
-        print("Usuário: \(user.name)")
-    case .failure(let error):
-        print("Erro: \(error.message)")
+let client = APIClient(baseURL: URL(string: "https://api.example.com")!, decoder: { iso8601Decoder() })
+do {
+    show(try await client.send(UserAPI.update(id: 1, name: "Ana")))
+    try await client.send(UserAPI.delete(id: 1))
+} catch {
+    switch error {
+    case .cancelled: return
+    case .http(let failure): show(failure.decode(ServerError.self)?.reason ?? "", status: failure.statusCode)
+    default: show("Algo deu errado", status: nil)
     }
 }
 ```
 
----
+### Mudanças de comportamento
 
-## 🛠️ Recursos Adicionais
+- **Textos de erro:** `ErrorHandler` trazia mensagens prontas em português. `NetworkError` não traz texto; o app decide o que mostrar.
+- **Corpo de erro:** antes só o formato `{message, code}` era lido. Agora o app decodifica o próprio formato com `failure.decode(_:)`.
+- **Resposta sem corpo:** antes um corpo vazio era trocado por `{}`. Agora é `Request<Void>`, e corpo vazio para um tipo decodificável é erro de decodificação.
+- **Cancelamento:** `NetworkError.cancelled` no cliente novo; `NetworkManager` continua lançando `CancellationError`.
+- **Sessão:** `NetworkManager` criava uma `URLSession` com `networkServiceType = .responsiveData`. O transporte padrão usa `URLSession.shared`.
+- **`Accept: application/json`** passa a ser enviado em toda requisição, salvo se você definir outro.
 
-### Debug Mode
+### Passo a passo
 
-Quando `debugMode: true`, o console imprimirá:
-- URL da requisição
-- Dados da resposta (JSON formatado)
-- Comando cURL equivalente
-- Tipo de erro (se houver)
-
-Exemplo de output:
-```
----------------------------------------------------------------
-🔬 - DEBUG MODE ON FOR: Decoding - 🔬
-📡 URL: https://api.exemplo.com/users/1
-{
-  "id": 1,
-  "name": "João Silva",
-  "email": "joao@exemplo.com"
-}
-curl "https://api.exemplo.com/users/1" \
-    -X GET \
-    -H 'Authorization: Bearer token' \
-    -H 'Content-Type: application/json'
----------------------------------------------------------------
-```
-
-### Extensões Úteis
-
-#### Data+Extension
-```swift
-let data: Data = ...
-print(data.toString())  // String representação
-print(data.toBase64())  // Base64 encoded
-```
-
-#### URLRequest+Extension
-```swift
-let request: URLRequest = ...
-print(request.curlString)  // Comando cURL
-```
-
----
-
-## 📦 Instalação
-
-### Swift Package Manager
-
-Adicione ao seu `Package.swift`:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/micheltlutz/MLNetworkLayer.git", from: "3.0.0")
-]
-```
-
-Ou via Xcode:
-1. File > Add Packages...
-2. Cole a URL do repositório
-3. Selecione a versão desejada (recomendado: **3.0.0** ou superior, alinhado ao `from:` acima)
-
----
-
-## 🎓 Conclusão
-
-O **MLNetworkLayer** oferece uma solução completa e flexível para requisições de rede em aplicativos Swift. Com sua arquitetura orientada a protocolos, é fácil de testar, manter e estender.
-
-**Principais Benefícios:**
-- ✅ Redução de boilerplate code
-- ✅ Tratamento robusto de erros
-- ✅ Fácil testabilidade com stubs
-- ✅ Debug facilitado
-- ✅ Type-safe com Codable
-- ✅ Flexível e extensível
-
-## 👨‍💻 Sobre o Autor
-
-**Michel Tlutz** é um desenvolvedor iOS especializado em Swift e arquitetura de software.
-
-- 🌐 **Website:** [micheltlutz.me](https://micheltlutz.me)
-- 💼 **GitHub:** [@micheltlutz](https://github.com/micheltlutz)
-- 🚀 **Projetos:** Diversos frameworks e bibliotecas open source
-
----
-
-## 📞 Suporte e Contato
-
-Para dúvidas, sugestões ou contribuições:
-
-1. 🐛 Abra uma [issue no GitHub](https://github.com/micheltlutz/MLNetworkLayer/issues)
-2. 💬 Inicie uma [discussão](https://github.com/micheltlutz/MLNetworkLayer/discussions)
-3. 🌐 Visite [micheltlutz.me](https://micheltlutz.me)
-4. ⭐ Dê uma estrela no repositório se este projeto foi útil!
-
-Para mais informações e atualizações, consulte o [repositório oficial](https://github.com/micheltlutz/MLNetworkLayer).
-
+1. Atualize a dependência para `from: "4.0.0"`. O projeto compila, com avisos de deprecated.
+2. Se o módulo usa `MainActor` como isolamento padrão, marque modelos e payloads como `nonisolated struct`. Conformidades a `Codable` escritas à mão só para contornar o isolamento podem voltar a ser sintetizadas.
+3. Crie o `APIClient` com a `baseURL` e o decoder que hoje se repetem em cada `RequestConfig`.
+4. Converta as rotas para `Request`; troque dicionários `[String: Any]` pelos próprios payloads `Encodable`.
+5. Troque o tratamento de `ErrorHandler` por um `switch` sobre `NetworkError`.
+6. Nos testes, troque `.stub` ou mocks de `NetworkManagerProtocol` por um `HTTPTransport`.
