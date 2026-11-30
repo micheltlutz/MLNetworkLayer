@@ -11,6 +11,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- Plugin do Claude Code com a skill `using-ml-network-layer`, em `plugins/ml-network-layer/`: a API da 4.x numa página, regras de concorrência e tabela de sintoma e correção para agentes de IA. Os testes da skill estão em `docs/skill-checks.md`.
+- Ícone do projeto (`plugins/ml-network-layer/icon.svg` e `icon.png`).
+
 ### Alterado
 - O repositório passa a se chamar `ml-network-layer`. Pacote, produto e módulo continuam `MLNetworkLayer`; a URL antiga segue redirecionando. Em `Package.swift`, o argumento `package:` de `.product(name:package:)` passa a ser `"ml-network-layer"` (#25).
 
