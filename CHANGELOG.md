@@ -9,9 +9,9 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [4.0.0] - 2026-11-30
 
-Em preparação para a 4.0.0.
+API nova, com rotas e erros tipados. A API da linha 3.x continua disponível, marcada como deprecated; o guia de migração está em [DOCUMENTATION.md](DOCUMENTATION.md#migração-da-3x-para-a-40).
 
 ### Adicionado
 - `APIClient` e `Request<Response>`: a rota carrega o tipo de resposta, o corpo é `Encodable` e `Request<Void>` cobre respostas sem corpo (#11).
@@ -19,8 +19,13 @@ Em preparação para a 4.0.0.
 - `HTTPTransport` e `URLSessionTransport`: transporte injetável, para testar sem rede (#13).
 - `HTTPResponse` e `HTTPFailure`: acesso a status e cabeçalhos da resposta.
 - `Middleware`: cadeia em volta do transporte, para autenticação, retry e log sem tocar nas rotas (#14).
-- `RetryMiddleware`: repete requisições idempotentes em falhas transitórias, com espera exponencial e cancelável (#14).
+- `RetryMiddleware`: repete requisições idempotentes em falhas transitórias, com espera exponencial, limitada por `maxDelay`, e cancelável (#14).
 - `LoggingMiddleware`: uma linha por requisição em `os.Logger`, sem corpos e com credenciais omitidas (#14).
+
+### Documentação
+- README e `DOCUMENTATION.md` reescritos para a API nova, com guia de migração da 3.x (#18).
+- Os exemplos da documentação são compilados no CI por `Scripts/check-doc-snippets.sh` (#18).
+- Removidos `ANALYSIS.md` e `RESUMO_ATUALIZACAO.md`, que descreviam a migração 1.x → 2.0 (#18).
 
 ### Deprecated
 - A API da linha 3.x fica marcada como deprecated e sai na 5.0: `NetworkManager`, `NetworkManagerProtocol`, `RequestConfig`, `RequestConfigProtocol`, `NetworkRouteProtocol`, `ParameterEncoding`, `NetworkProviderType`, `ErrorHandler`, `NetworkErrors`, `NetworkErrorsProtocol`, `DefaultError`, `ResponseHeader` e `ResourceCreated` (#15).
@@ -98,7 +103,7 @@ Em preparação para a 4.0.0.
 - Cobertura de código significativamente aumentada
 
 #### Documentação
-- `DOCUMENTATION.md` - Guia completo de uso (6000+ linhas)
+- `DOCUMENTATION.md` - Guia completo de uso
 - `ANALYSIS.md` - Análise técnica detalhada e roadmap
 - `README.md` - Completamente reescrito com exemplos modernos
 - `CHANGELOG.md` - Este arquivo
@@ -163,7 +168,7 @@ Documentação:         Mínima
 Swift Version:        6.0+
 Concurrency:          async/await + Sendable
 Thread Safety:        ✅ Swift 6 Strict Mode
-Test Coverage:        ~70%
+Test Coverage:        não medida (41,8% das linhas na 3.0.0)
 Sendable:             ✅
 Bugs Conhecidos:      0
 Documentação:         Completa
