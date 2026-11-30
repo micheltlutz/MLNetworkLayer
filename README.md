@@ -7,7 +7,7 @@
 [![Swift](https://img.shields.io/badge/Swift-6.2-orange.svg)](https://swift.org)
 [![Platform](https://img.shields.io/badge/Platform-iOS%20%7C%20macOS%20%7C%20tvOS%20%7C%20watchOS%20%7C%20visionOS-lightgrey.svg)](https://developer.apple.com)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-4.0.0-green.svg)](https://github.com/micheltlutz/ml-network-layer/releases)
+[![Version](https://img.shields.io/badge/Version-4.1.0-green.svg)](https://github.com/micheltlutz/ml-network-layer/releases)
 
 Camada de rede para apps Apple, com rotas tipadas, `async`/`await` e erros tipados. Sem dependências externas.
 
@@ -31,7 +31,7 @@ No `Package.swift`:
 
 ```swift ignore
 dependencies: [
-    .package(url: "https://github.com/micheltlutz/ml-network-layer.git", from: "4.0.0")
+    .package(url: "https://github.com/micheltlutz/ml-network-layer.git", from: "4.1.0")
 ],
 targets: [
     .target(
@@ -124,6 +124,13 @@ Quando precisar do status ou de um cabeçalho da resposta, use `response(for:)`:
 ```swift
 let response = try await configuredClient.response(for: API.create(NewUser(name: "Bia")))
 print(response.statusCode, response.header("Location") ?? "", response.value.id)
+```
+
+Rotas `Request<Void>` também são aceitas: o resultado traz só o status e os cabeçalhos.
+
+```swift
+let removal = try await configuredClient.response(for: API.delete(id: 7))
+print(removal.statusCode, removal.header("X-Request-ID") ?? "")
 ```
 
 ## Erros

@@ -16,7 +16,7 @@ Run them on a fresh agent that may read **only** the skill's files ("answer only
 | Q6 | Inside `Task { do { try await client.send(x) } catch { switch error { case .http: ... } } }` the compiler says `type '_ErrorCodeProtocol' has no member 'http'`. Why, and what is the fix? | Inside a closure, or when the `do` block has another throwing call, `catch` sees `any Error`. Write `do throws(NetworkError) { ... } catch { ... }`, or `catch let error as NetworkError`. |
 | Q7 | My generic helper `func load<T: Decodable>(_ r: Request<T>) async throws -> T` warns `conformance of 'T' to protocol 'Decodable' may be isolated and cannot be passed to @concurrent context`. Fix? | Constrain it as `T: Decodable & Sendable`. |
 | Q8 | Dates are ISO 8601 and keys are snake_case. Where do I configure that? | Once, in the `decoder:` and `encoder:` factory closures of `APIClient`: `dateDecodingStrategy = .iso8601`, `keyDecodingStrategy = .convertFromSnakeCase`, `keyEncodingStrategy = .convertToSnakeCase`. There is no per-request coder. |
-| Q9 | A `POST` answers 201 with a `Location` header. How do I read the status and the header? | `let response = try await client.response(for: route)`; `response.statusCode`, `response.header("Location")`, `response.value`. It needs a decodable body: for a `Request<Void>` route the status and headers are not exposed in 4.0, only a middleware sees them. |
+| Q9 | A `POST` answers 201 with a `Location` header. How do I read the status and the header? | `let response = try await client.response(for: route)`; `response.statusCode`, `response.header("Location")`, `response.value`. From 4.1.0 it also takes a `Request<Void>` route (a 201 with no body); on 4.0.0 it needs a decodable body and only a middleware sees them. |
 | Q10 | The project resolves MLNetworkLayer 3.0.1. Does `APIClient` exist? | No. 3.x has `NetworkManager` and `RequestConfig`. `APIClient` starts at 4.0.0; read the version in `Package.resolved` first. |
 | Q11 | Can I pass `["name": name, "age": 30]` as `[String: Any]` to `body:`? | No: `type 'Any' cannot conform to 'Encodable'`. Use an `Encodable & Sendable` type, or a homogeneous dictionary such as `[String: String]`. |
 | Q12 | Should new code use `NetworkManager` and `RequestConfig`? | No. They are deprecated in 4.0 and removed in 5.0; every use is a warning. Use `APIClient` and `Request`. |
@@ -163,4 +163,6 @@ The example and its test in `SKILL.md` (the two Swift blocks under "One example"
 
 ### Found while testing
 
-`APIClient.response(for:)` has no `Request<Void>` variant, so the status and headers of a response without a body cannot be read by the caller. Tracked in issue #27.
+In 4.0.0 `APIClient.response(for:)` had no `Request<Void>` variant, so the status and headers of a response without a body could not be read by the caller (issue #27). 4.1.0 adds it, and the skill marks the difference between the two versions.
+
+That edit was checked with four questions on a fresh agent (the call on 4.1.0, what happens on 4.0.0, the compiler message, and how to declare the dependency): all answered correctly. Its reader pointed out that the symptom row offered `send` as if it were equivalent, which would drop the header silently; the row now says so.

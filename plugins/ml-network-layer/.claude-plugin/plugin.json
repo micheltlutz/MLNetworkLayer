@@ -1,7 +1,7 @@
 {
   "name": "ml-network-layer",
   "displayName": "ML Network Layer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Skill for Swift apps that use the MLNetworkLayer package: the 4.x API (APIClient, Request, NetworkError, transports, middlewares), the concurrency rules that stop the build, and a symptom-to-fix table. Offline: plain Markdown.",
   "author": {
     "name": "Michel Lutz",
