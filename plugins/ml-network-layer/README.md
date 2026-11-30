@@ -2,13 +2,13 @@
 
 A Claude Code plugin with one skill, `using-ml-network-layer`, for Swift apps that call HTTP APIs with the [MLNetworkLayer](https://github.com/micheltlutz/ml-network-layer) package.
 
-It is what an agent should check **before reading the package source**: the 4.x API on one page, the concurrency rules that stop the build, and a symptom-to-fix table.
+It is what an agent should check **before reading the package source**: the API of 4.x and 5.x on one page, the concurrency rules that stop the build, and a symptom-to-fix table.
 
 ## What the skill does
 
 It triggers when a project depends on MLNetworkLayer, or when Swift code uses `APIClient`, `Request`, `NetworkError`, a transport or a middleware. It tells the agent to:
 
-1. read the resolved version from `Package.resolved` (3.x and 4.x have different APIs);
+1. read the resolved version from `Package.resolved` (3.x has a different API, and 5.x no longer has the 3.x types);
 2. describe routes as `Request<Response>` values and send them through one `APIClient`;
 3. apply the rules that the compiler enforces in modules where MainActor is the default isolation (`nonisolated` models, typed `catch`);
 4. map `NetworkError` to the app's own error in one place, decoding the server's error body itself;

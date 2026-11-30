@@ -22,7 +22,7 @@ let users = try await client.send(API.users)
 - **Concorrência:** rede e decodificação correm fora do actor de quem chama; veja <doc:ConcurrencyAndSafety>.
 - **Versão:** ``MLNetworkLayerVersion/current``.
 
-A API da linha 3.x (``NetworkManager``, ``RequestConfig``, ``ErrorHandler``) continua disponível, marcada como deprecated, e será removida na 5.0.
+A API da linha 3.x (`NetworkManager`, `RequestConfig`, `ErrorHandler`) foi removida na 5.0.
 
 ## Tópicos
 
@@ -47,18 +47,3 @@ A API da linha 3.x (``NetworkManager``, ``RequestConfig``, ``ErrorHandler``) con
 
 ### Pacote
 - ``MLNetworkLayerVersion``
-
-### API antiga (deprecated)
-- ``NetworkManager``
-- ``NetworkManagerProtocol``
-- ``RequestConfig``
-- ``RequestConfigProtocol``
-- ``NetworkRouteProtocol``
-- ``ParameterEncoding``
-- ``NetworkProviderType``
-- ``NetworkErrors``
-- ``NetworkErrorsProtocol``
-- ``ErrorHandler``
-- ``DefaultError``
-- ``ResponseHeader``
-- ``ResourceCreated``

@@ -5,30 +5,37 @@ description: Use when a Swift project depends on MLNetworkLayer (ml-network-laye
 
 # Using MLNetworkLayer
 
-Routes are values (`Request<Response>`), one `APIClient` sends them, and every failure is a `NetworkError`. This page lists the whole public API of the 4.x client: read it **instead of** the package source. The deprecated 3.x types are named below but not documented here.
+Routes are values (`Request<Response>`), one `APIClient` sends them, and every failure is a `NetworkError`. This page lists the whole public API of the client, which is the same from 4.1.0 through 5.x (4.0.0 lacks one method, marked where it appears): read it **instead of** the package source. The 3.x types are named below but not documented here.
 
 ## First: which version?
 
 `grep -i -E -A8 'network-?layer' Package.resolved` (Xcode: `*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`).
 
-- **4.x:** this page. Where 4.0.0 and 4.1.0 differ, the line says so.
-- **3.x:** `APIClient` does not exist. The API there is `NetworkManager` with `RequestConfig`, and errors arrive as `ErrorHandler`. To upgrade, follow the section "Migração da 3.x para a 4.0" in the package's `DOCUMENTATION.md`.
+- **5.x:** this page. The 3.x types do not exist.
+- **4.x:** this page. The 3.x types still compile, but every use is a deprecation warning. Where 4.0.0 and 4.1.0 differ, the line says so.
+- **3.x:** `APIClient` does not exist. The API there is `NetworkManager` with `RequestConfig`, and errors arrive as `ErrorHandler`.
 
-In 4.x those 3.x types (also `ResponseHeader` and `ResourceCreated`) still compile, but every use is a deprecation warning and they are removed in 5.0. Write new code with `APIClient`.
+The 3.x types are: `NetworkManager`, `NetworkManagerProtocol`, `RequestConfig`, `RequestConfigProtocol`, `NetworkRouteProtocol`, `ParameterEncoding`, `NetworkProviderType`, `ErrorHandler`, `NetworkErrors`, `NetworkErrorsProtocol`, `DefaultError`, `ResponseHeader`, `ResourceCreated`.
+
+Write new code with `APIClient`. To move existing code off the 3.x types:
+
+1. pin the dependency to `"4.1.0"..<"5.0.0"` and resolve: in that range the 3.x types and the complete client coexist;
+2. follow the section "Migração da 3.x para a 4.0" of `DOCUMENTATION.md` in that checkout (a 3.x checkout does not have the section; 4.x and 5.x do);
+3. when no deprecation warning is left, move to `from: "5.0.0"`.
 
 The package's documentation and deprecation messages are in Portuguese; Portuguese text quoted on this page is literal.
 
 **Declaring the dependency.** The repository is `ml-network-layer`; the product and the module are `MLNetworkLayer`. In a `Package.swift` name both:
 
 ```swift
-.package(url: "https://github.com/micheltlutz/ml-network-layer.git", from: "4.1.0")
+.package(url: "https://github.com/micheltlutz/ml-network-layer.git", from: "5.0.0")
 // in the target:
 .product(name: "MLNetworkLayer", package: "ml-network-layer")
 ```
 
 `package:` is the last component of the URL without `.git` (or of the path, for a local checkout). `import MLNetworkLayer` does not change.
 
-## The whole API (4.x)
+## The whole API (4.x and 5.x)
 
 Signatures to read, not code to paste.
 
@@ -80,7 +87,7 @@ protocol Middleware: Sendable {
 RetryMiddleware(maxAttempts: Int = 3, baseDelay: TimeInterval = 0.5, maxDelay: TimeInterval = 30, sleep: (@Sendable (TimeInterval) async throws -> Void)? = nil)
 LoggingMiddleware(logger: Logger = Logger(subsystem: "MLNetworkLayer", category: "HTTP"), includeHeaders: Bool = false)
 LoggingMiddleware(includeHeaders: Bool = false, log: @Sendable (String) -> Void)
-MLNetworkLayerVersion.current   // the resolved version as a string, such as "4.1.0"
+MLNetworkLayerVersion.current   // the resolved version as a string, such as "5.0.0"
 ```
 
 ## Behaviour to rely on
@@ -224,7 +231,8 @@ For a request body, assert on `sent.httpBody`; set `encoder.outputFormatting = [
 | `cannot specialize non-generic type 'Request'` | The app has its own `Request`: write `MLNetworkLayer.Request<T>` |
 | `product 'MLNetworkLayer' required by package '...' target '...' not found` | The dependency was written as the plain string `"MLNetworkLayer"`: use `.product(name: "MLNetworkLayer", package: "ml-network-layer")` |
 | `cannot find 'APIClient' in scope` | The project resolved 3.x, or the target lacks the `MLNetworkLayer` product or the import |
-| `'NetworkManager' is deprecated: Use APIClient e Request<Response>` | 3.x API in 4.x: move the call to `APIClient` |
+| `'NetworkManager' is deprecated: Use APIClient e Request<Response>` (the same for the other 3.x names, each naming its replacement) | 3.x API in 4.x: move the call to `APIClient` |
+| `cannot find 'NetworkManager' in scope` or `cannot find type 'RequestConfigProtocol' in scope`, with any of the 3.x names | The project resolved 5.x, where the 3.x API is gone. Follow the three steps under "First: which version?" |
 | `.decoding` on a 204 or an empty body | Declare the route as `Request<Void>` |
 | `.invalidURL` | `baseURL` has no scheme or host (`"api.example.com/v1"`) |
 | A `POST` is not retried | By design; retry it yourself if the endpoint is idempotent |
@@ -237,5 +245,5 @@ Build with zero warnings (a deprecation warning means 3.x API slipped in) and ru
 
 Only if this page did not answer it. In the package checkout (`.build/checkouts/<repository>/`, or `<DerivedData>/<project>/SourcePackages/checkouts/<repository>/` in Xcode):
 
-- `DOCUMENTATION.md`: guide, token-refresh middleware with an `actor`, and the 3.x → 4.0 migration tables.
-- `Sources/MLNetworkLayer/Client/`: the eight files behind this page.
+- `DOCUMENTATION.md`: guide, token-refresh middleware with an `actor`, and the migration tables from 3.x.
+- `Sources/MLNetworkLayer/Client/`: the files behind this page.

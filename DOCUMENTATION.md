@@ -1,6 +1,6 @@
 # Guia do MLNetworkLayer
 
-> Versão 4.1.0 · [README](README.md) · [CHANGELOG](CHANGELOG.md)
+> Versão 5.0.0 · [README](README.md) · [CHANGELOG](CHANGELOG.md)
 
 - [Peças](#peças)
 - [Rotas](#rotas)
@@ -270,7 +270,14 @@ let authenticatedClient = APIClient(
 
 ## Migração da 3.x para a 4.0
 
-A API da 3.x continua na 4.0, marcada como deprecated, e sai na 5.0. Dá para atualizar a dependência primeiro e migrar rota por rota.
+A API da 3.x (`NetworkManager`, `RequestConfig`, `ErrorHandler`) ficou disponível nas versões 4.x, marcada como deprecated, e foi removida na 5.0.
+
+### Da 4.x para a 5.0
+
+- **Código que só usa `APIClient`:** troque a dependência para `from: "5.0.0"`. O cliente é o mesmo da 4.1.
+- **Código que ainda usa a API da 3.x:** na 5.0 ele deixa de compilar (`cannot find 'NetworkManager' in scope`). Para migrar aos poucos, fixe a dependência em `"4.1.0"..<"5.0.0"`, onde a API antiga compila com avisos, siga o passo a passo abaixo e suba para a 5.0 quando os avisos acabarem.
+
+As tabelas a seguir descrevem a passagem da 3.x para o cliente novo.
 
 ### O que deixa de compilar
 
@@ -360,15 +367,16 @@ do {
 - **Textos de erro:** `ErrorHandler` trazia mensagens prontas em português. `NetworkError` não traz texto; o app decide o que mostrar.
 - **Corpo de erro:** antes só o formato `{message, code}` era lido. Agora o app decodifica o próprio formato com `failure.decode(_:)`.
 - **Resposta sem corpo:** antes um corpo vazio era trocado por `{}`. Agora é `Request<Void>`, e corpo vazio para um tipo decodificável é erro de decodificação.
-- **Cancelamento:** `NetworkError.cancelled` no cliente novo; `NetworkManager` continua lançando `CancellationError`.
+- **Cancelamento:** `NetworkError.cancelled` no cliente novo; `NetworkManager` lançava `CancellationError`.
 - **Sessão:** `NetworkManager` criava uma `URLSession` com `networkServiceType = .responsiveData`. O transporte padrão usa `URLSession.shared`.
 - **`Accept: application/json`** passa a ser enviado em toda requisição, salvo se você definir outro.
 
 ### Passo a passo
 
-1. Atualize a dependência para `from: "4.0.0"`. O projeto compila, com avisos de deprecated.
+1. Fixe a dependência em `"4.1.0"..<"5.0.0"`. O projeto compila, com avisos de deprecated.
 2. Se o módulo usa `MainActor` como isolamento padrão, marque modelos e payloads como `nonisolated struct`. Conformidades a `Codable` escritas à mão só para contornar o isolamento podem voltar a ser sintetizadas.
 3. Crie o `APIClient` com a `baseURL` e o decoder que hoje se repetem em cada `RequestConfig`.
 4. Converta as rotas para `Request`; troque dicionários `[String: Any]` pelos próprios payloads `Encodable`.
 5. Troque o tratamento de `ErrorHandler` por um `switch` sobre `NetworkError`.
 6. Nos testes, troque `.stub` ou mocks de `NetworkManagerProtocol` por um `HTTPTransport`.
+7. Quando não houver mais avisos de deprecated, troque a dependência para `from: "5.0.0"`.
