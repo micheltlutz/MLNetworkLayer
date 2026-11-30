@@ -9,6 +9,17 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [5.0.0] - 2026-11-30
+
+O pacote passa a conter só o cliente novo. Quem usa apenas `APIClient` troca a versão da dependência e nada mais; o passo a passo para quem ainda usa a API da 3.x está em [DOCUMENTATION.md](DOCUMENTATION.md#migração-da-3x-para-a-40).
+
+### Removido
+- **Breaking:** a API da linha 3.x, deprecated desde a 4.0: `NetworkManager`, `NetworkManagerProtocol`, `RequestConfig`, `RequestConfigProtocol`, `NetworkRouteProtocol`, `ParameterEncoding`, `NetworkProviderType`, `ErrorHandler`, `NetworkErrors`, `NetworkErrorsProtocol`, `DefaultError`, `ResponseHeader` e `ResourceCreated` (#22).
+- Com ela saem o último `@unchecked Sendable` do pacote, o `print` do modo debug e as mensagens de erro em português fixas na biblioteca (#22).
+
+### Alterado
+- Nenhuma mudança no cliente: `APIClient`, `Request`, `NetworkError`, transportes e middlewares têm a mesma API da 4.1.0.
+
 ## [4.1.0] - 2026-11-30
 
 ### Adicionado
