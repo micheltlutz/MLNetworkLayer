@@ -18,25 +18,28 @@ public struct APIClient: Sendable {
     /// Cabeçalhos enviados em toda requisição.
     public let defaultHeaders: [String: String]
 
-    private let transport: any HTTPTransport
+    /// Middlewares em volta do transporte.
+    private let pipeline: MiddlewareChain
     private let makeDecoder: @Sendable () -> JSONDecoder
     private let makeEncoder: @Sendable () -> JSONEncoder
 
     /// - Parameters:
     ///   - baseURL: URL com esquema e host; pode incluir um prefixo de caminho.
     ///   - transport: Quem executa o `URLRequest`. Em testes, um transporte com respostas fixas.
+    ///   - middlewares: Cadeia em volta do transporte; o primeiro é o mais externo.
     ///   - defaultHeaders: Cabeçalhos de toda requisição; os de cada ``Request`` prevalecem.
     ///   - decoder: Cria o `JSONDecoder` usado em cada resposta.
     ///   - encoder: Cria o `JSONEncoder` usado em cada corpo.
     public init(
         baseURL: URL,
         transport: any HTTPTransport = URLSessionTransport(),
+        middlewares: [any Middleware] = [],
         defaultHeaders: [String: String] = [:],
         decoder: @escaping @Sendable () -> JSONDecoder = { JSONDecoder() },
         encoder: @escaping @Sendable () -> JSONEncoder = { JSONEncoder() }
     ) {
         self.baseURL = baseURL
-        self.transport = transport
+        self.pipeline = MiddlewareChain(middlewares: middlewares[...], transport: transport)
         self.defaultHeaders = defaultHeaders
         self.makeDecoder = decoder
         self.makeEncoder = encoder
@@ -68,15 +71,13 @@ public struct APIClient: Sendable {
         }
     }
 
-    private func perform<T>(
-        _ request: Request<T>
-    ) async throws(NetworkError) -> (data: Data, response: HTTPURLResponse) {
+    private func perform<T>(_ request: Request<T>) async throws(NetworkError) -> TransportResponse {
         let urlRequest = try makeURLRequest(for: request)
 
-        let result: (data: Data, response: HTTPURLResponse)
+        let result: TransportResponse
         do {
             try Task.checkCancellation()
-            result = try await transport.send(urlRequest)
+            result = try await pipeline.send(urlRequest)
         } catch {
             throw Self.networkError(from: error)
         }
