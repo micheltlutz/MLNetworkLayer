@@ -17,6 +17,17 @@ struct StubTransport: HTTPTransport {
         self.init { _ in (status, headers, body) }
     }
 
+    /// Responde com `replies` em ordem, uma por chamada; `nil` faz a chamada falhar com `URLError(.timedOut)`.
+    init(sequence replies: [Reply?]) {
+        let remaining = LockedValue(replies)
+        self.init { _ in
+            let next: Reply?? = remaining.withValue { $0.isEmpty ? nil : $0.removeFirst() }
+            guard let reply = next else { throw URLError(.resourceUnavailable) }
+            guard let reply else { throw URLError(.timedOut) }
+            return reply
+        }
+    }
+
     /// Falha sempre no transporte com `error`.
     init(failingWith error: any Error) {
         self.init { _ in throw error }
@@ -63,3 +74,21 @@ struct Unencodable: Encodable, Sendable {
 }
 
 struct UnrelatedTransportError: Error {}
+
+/// Valor mutável protegido por lock, para recolher o que acontece dentro de closures `@Sendable`.
+final class LockedValue<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Value
+
+    init(_ value: Value) {
+        self.value = value
+    }
+
+    func withValue<R>(_ body: (inout Value) -> R) -> R {
+        lock.lock()
+        defer { lock.unlock() }
+        return body(&value)
+    }
+
+    var current: Value { withValue { $0 } }
+}

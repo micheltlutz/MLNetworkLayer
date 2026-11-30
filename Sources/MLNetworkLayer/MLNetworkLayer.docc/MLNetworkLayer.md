@@ -20,6 +20,12 @@ Use ``NetworkManager`` com ``RequestConfig`` (ou outro tipo que adote ``RequestC
 - ``HTTPFailure``
 - ``HTTPTransport``
 - ``URLSessionTransport``
+- ``TransportResponse``
+
+### Middlewares (4.0)
+- ``Middleware``
+- ``RetryMiddleware``
+- ``LoggingMiddleware``
 
 ### Essenciais
 - ``NetworkManager``
