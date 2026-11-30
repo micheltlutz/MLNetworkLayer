@@ -6,8 +6,8 @@ public import Foundation
 ///   ou quando o transporte falha por timeout, perda de conexão ou DNS.
 /// - Não repete: `POST` e `PATCH`, erros 4xx de cliente, erros permanentes de transporte e cancelamento.
 ///
-/// A espera entre tentativas é `baseDelay`, depois o dobro, e assim por diante. Cancelar a `Task` durante a
-/// espera interrompe as tentativas.
+/// A espera entre tentativas é `baseDelay`, depois o dobro, e assim por diante, até o teto `maxDelay`.
+/// Cancelar a `Task` durante a espera interrompe as tentativas.
 public struct RetryMiddleware: Middleware {
     private static let idempotentMethods: Set<String> = ["GET", "HEAD", "PUT", "DELETE", "OPTIONS"]
     private static let transientStatusCodes: Set<Int> = [408, 429, 500, 502, 503, 504]
@@ -18,22 +18,34 @@ public struct RetryMiddleware: Middleware {
 
     private let maxAttempts: Int
     private let baseDelay: TimeInterval
+    private let maxDelay: TimeInterval
     private let sleep: @Sendable (TimeInterval) async throws -> Void
 
     /// - Parameters:
     ///   - maxAttempts: Total de tentativas, contando a primeira.
     ///   - baseDelay: Espera, em segundos, antes da segunda tentativa; dobra a cada nova tentativa.
-    ///   - sleep: Como esperar. O padrão usa `Task.sleep`; em testes, registre o valor em vez de esperar.
+    ///     Valores negativos ou não finitos contam como zero.
+    ///   - maxDelay: Teto, em segundos, para a espera entre duas tentativas.
+    ///   - sleep: Como esperar. Sem valor, usa `Task.sleep`; em testes, registre o valor em vez de esperar.
     public init(
         maxAttempts: Int = 3,
         baseDelay: TimeInterval = 0.5,
-        sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { seconds in
-            try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-        }
+        maxDelay: TimeInterval = 30,
+        sleep: (@Sendable (TimeInterval) async throws -> Void)? = nil
     ) {
         self.maxAttempts = maxAttempts
-        self.baseDelay = baseDelay
-        self.sleep = sleep
+        self.baseDelay = Self.sanitized(baseDelay)
+        self.maxDelay = Self.sanitized(maxDelay)
+        self.sleep = sleep ?? Self.taskSleep
+    }
+
+    /// Segundos válidos para esperar: finitos e não negativos.
+    private static func sanitized(_ seconds: TimeInterval) -> TimeInterval {
+        seconds.isFinite ? max(0, seconds) : 0
+    }
+
+    private static func taskSleep(_ seconds: TimeInterval) async throws {
+        try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
     }
 
     public func intercept(
@@ -55,7 +67,7 @@ public struct RetryMiddleware: Middleware {
                 // Falha transitória de transporte: tenta de novo depois da espera.
             }
 
-            try await sleep(baseDelay * pow(2, Double(attempt - 1)))
+            try await sleep(min(baseDelay * pow(2, Double(attempt - 1)), maxDelay))
             attempt += 1
         }
     }

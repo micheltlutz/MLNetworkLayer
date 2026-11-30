@@ -1,0 +1,43 @@
+name: Bug
+description: Algo não funciona como documentado
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Para vulnerabilidades, não use este formulário: siga a política de segurança (SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Versão do pacote
+      placeholder: "4.0.0"
+    validations:
+      required: true
+  - type: input
+    id: toolchain
+    attributes:
+      label: Xcode, Swift e plataforma
+      placeholder: "Xcode 26.6, Swift 6.3, iOS 26"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: O que aconteceu
+      description: Inclua a mensagem de erro ou o caso de `NetworkError`, se houver.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: O que você esperava
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Como reproduzir
+      description: O menor trecho de código que mostra o problema. Remova tokens e dados pessoais.
+      render: swift
+    validations:
+      required: true

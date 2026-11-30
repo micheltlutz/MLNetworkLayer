@@ -47,5 +47,10 @@ jobs:
       - name: Testes unitários
         run: swift test -v
 
-      - name: Testes dos scripts de release
-        run: Scripts/release.test.sh
+      - name: Testes dos scripts
+        run: |
+          Scripts/release.test.sh
+          Scripts/doc-snippets.test.sh
+
+      - name: Exemplos da documentação
+        run: Scripts/check-doc-snippets.sh

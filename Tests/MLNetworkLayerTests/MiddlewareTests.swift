@@ -316,6 +316,33 @@ struct RetryMiddlewareTests {
         #expect(transport.recorder.requests.count == 1)
     }
 
+    /// Sem teto, a espera exponencial chega a minutos em poucas tentativas.
+    @Test
+    func backoffIsCappedAtMaxDelay() async throws {
+        let delays = LockedValue<[TimeInterval]>([])
+        let transport = StubTransport(sequence: [unavailable, unavailable, unavailable, unavailable, ok])
+        let retry = RetryMiddleware(maxAttempts: 5, baseDelay: 1, maxDelay: 3) { delay in
+            delays.withValue { $0.append(delay) }
+        }
+        let client = try makeClient(transport, middlewares: [retry])
+
+        _ = try await client.send(Request<MockUser>.get("/users/1"))
+
+        #expect(delays.current == [1, 2, 3, 3])
+    }
+
+    /// Configuração inválida não pode derrubar o processo na hora de esperar.
+    @Test(arguments: [-1.0, -.infinity, .nan])
+    func invalidBaseDelayIsTreatedAsNoDelay(baseDelay: TimeInterval) async throws {
+        let transport = StubTransport(sequence: [unavailable, ok])
+        let client = try makeClient(transport, middlewares: [RetryMiddleware(maxAttempts: 2, baseDelay: baseDelay)])
+
+        let user = try await client.send(Request<MockUser>.get("/users/1"))
+
+        #expect(user.name == "Ana")
+        #expect(transport.recorder.requests.count == 2)
+    }
+
     /// A espera padrão é real: com atraso mínimo, a segunda tentativa acontece.
     @Test
     func defaultSleepWaitsAndRetries() async throws {
