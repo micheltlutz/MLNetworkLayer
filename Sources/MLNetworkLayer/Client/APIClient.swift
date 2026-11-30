@@ -71,6 +71,14 @@ public struct APIClient: Sendable {
         }
     }
 
+    /// Executa uma requisição sem corpo de resposta e devolve o status e os cabeçalhos
+    /// (por exemplo o `Location` de um 201). O corpo, se houver, é ignorado.
+    @concurrent
+    public func response(for request: Request<Void>) async throws(NetworkError) -> HTTPResponse<Void> {
+        let result = try await perform(request)
+        return HTTPResponse(value: (), urlResponse: result.response)
+    }
+
     private func perform<T>(_ request: Request<T>) async throws(NetworkError) -> TransportResponse {
         let urlRequest = try makeURLRequest(for: request)
 

@@ -208,6 +208,41 @@ struct APIClientResponseTests {
         #expect(response.statusCode == 201)
         #expect(response.header("location") == "/users/1")
     }
+
+    /// Um 201 sem corpo: status e cabeçalhos têm de chegar a quem chama.
+    @Test
+    func responseForVoidRequestExposesStatusAndHeaders() async throws {
+        let transport = StubTransport(status: 201, headers: ["Location": "/users/7"])
+        let client = try makeClient(transport)
+
+        let response = try await client.response(for: Request<Void>.post("/users"))
+
+        #expect(response.statusCode == 201)
+        #expect(response.header("location") == "/users/7")
+        #expect(transport.recorder.requests.first?.httpMethod == "POST")
+    }
+
+    /// Como em `send`, o corpo de uma rota `Request<Void>` é ignorado, não decodificado.
+    @Test
+    func responseForVoidRequestIgnoresTheBody() async throws {
+        let client = try makeClient(StubTransport(status: 200, body: "isto não é JSON"))
+
+        let response = try await client.response(for: Request<Void>.put("/users/7"))
+
+        #expect(response.statusCode == 200)
+    }
+
+    @Test
+    func responseForVoidRequestThrowsOnNon2xx() async throws {
+        let client = try makeClient(StubTransport(status: 404))
+
+        do {
+            _ = try await client.response(for: Request<Void>.delete("/users/7"))
+            Issue.record("esperava NetworkError.http")
+        } catch {
+            #expect(error.statusCode == 404)
+        }
+    }
 }
 
 // MARK: - Erros
