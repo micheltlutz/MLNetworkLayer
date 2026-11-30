@@ -34,22 +34,22 @@ public enum NetworkError: Error, Sendable {
 /// Resposta HTTP fora de 2xx, com o corpo intacto.
 public struct HTTPFailure: Sendable {
     /// Resposta original.
-    public let http: HTTPURLResponse
+    public let urlResponse: HTTPURLResponse
 
     /// Corpo devolvido pelo servidor.
     public let body: Data
 
-    public init(http: HTTPURLResponse, body: Data) {
-        self.http = http
+    public init(urlResponse: HTTPURLResponse, body: Data) {
+        self.urlResponse = urlResponse
         self.body = body
     }
 
     /// Status HTTP.
-    public var statusCode: Int { http.statusCode }
+    public var statusCode: Int { urlResponse.statusCode }
 
     /// Valor de um cabeçalho, sem diferenciar maiúsculas de minúsculas.
     public func header(_ name: String) -> String? {
-        http.value(forHTTPHeaderField: name)
+        urlResponse.value(forHTTPHeaderField: name)
     }
 
     /// Decodifica o corpo no formato de erro do app; `nil` se o corpo não tiver esse formato.

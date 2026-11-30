@@ -155,6 +155,21 @@ struct APIClientRequestTests {
         #expect(sent.value(forHTTPHeaderField: "X-Client") == "app")
         #expect(sent.value(forHTTPHeaderField: "X-Trace") == "request")
     }
+
+    /// Nomes de cabeçalho não diferenciam maiúsculas: o da requisição vence mesmo escrito de outra forma.
+    @Test
+    func requestHeadersOverrideDefaultHeadersIgnoringCase() async throws {
+        let transport = StubTransport()
+        let client = try makeClient(transport, defaultHeaders: ["Authorization": "Bearer padrão", "Accept": "text/plain"])
+        var request = Request<Void>.get("/users")
+        request.headers = ["authorization": "Bearer da rota"]
+
+        try await client.send(request)
+
+        let sent = try #require(transport.recorder.requests.first)
+        #expect(sent.value(forHTTPHeaderField: "Authorization") == "Bearer da rota")
+        #expect(sent.value(forHTTPHeaderField: "Accept") == "text/plain")
+    }
 }
 
 // MARK: - Resposta

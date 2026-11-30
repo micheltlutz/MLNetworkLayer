@@ -6,19 +6,19 @@ public struct HTTPResponse<Value> {
     public let value: Value
 
     /// Resposta original.
-    public let http: HTTPURLResponse
+    public let urlResponse: HTTPURLResponse
 
-    public init(value: Value, http: HTTPURLResponse) {
+    public init(value: Value, urlResponse: HTTPURLResponse) {
         self.value = value
-        self.http = http
+        self.urlResponse = urlResponse
     }
 
     /// Status HTTP.
-    public var statusCode: Int { http.statusCode }
+    public var statusCode: Int { urlResponse.statusCode }
 
     /// Valor de um cabeçalho, sem diferenciar maiúsculas de minúsculas.
     public func header(_ name: String) -> String? {
-        http.value(forHTTPHeaderField: name)
+        urlResponse.value(forHTTPHeaderField: name)
     }
 }
 

@@ -63,7 +63,7 @@ public struct APIClient: Sendable {
         let result = try await perform(request)
         do {
             let value = try makeDecoder().decode(T.self, from: result.data)
-            return HTTPResponse(value: value, http: result.response)
+            return HTTPResponse(value: value, urlResponse: result.response)
         } catch let error as DecodingError {
             throw .decoding(error, body: result.data)
         } catch {
@@ -83,7 +83,7 @@ public struct APIClient: Sendable {
         }
 
         guard (200..<300).contains(result.response.statusCode) else {
-            throw .http(HTTPFailure(http: result.response, body: result.data))
+            throw .http(HTTPFailure(urlResponse: result.response, body: result.data))
         }
         return result
     }
@@ -138,7 +138,12 @@ public struct APIClient: Sendable {
             urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
 
-        for (field, value) in defaultHeaders.merging(request.headers, uniquingKeysWith: { _, new in new }) {
+        // Em dois passos: `setValue` não diferencia maiúsculas, então o cabeçalho da requisição substitui
+        // o padrão mesmo escrito de outra forma.
+        for (field, value) in defaultHeaders {
+            urlRequest.setValue(value, forHTTPHeaderField: field)
+        }
+        for (field, value) in request.headers {
             urlRequest.setValue(value, forHTTPHeaderField: field)
         }
         return urlRequest
