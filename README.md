@@ -3,7 +3,7 @@
 [![Swift](https://img.shields.io/badge/Swift-6.2-orange.svg)](https://swift.org)
 [![Platform](https://img.shields.io/badge/Platform-iOS%20%7C%20macOS%20%7C%20tvOS%20%7C%20watchOS%20%7C%20visionOS-lightgrey.svg)](https://developer.apple.com)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-4.0.0-green.svg)](https://github.com/micheltlutz/MLNetworkLayer/releases)
+[![Version](https://img.shields.io/badge/Version-4.0.0-green.svg)](https://github.com/micheltlutz/ml-network-layer/releases)
 
 Camada de rede para apps Apple, com rotas tipadas, `async`/`await` e erros tipados. Sem dependências externas.
 
@@ -27,11 +27,19 @@ No `Package.swift`:
 
 ```swift ignore
 dependencies: [
-    .package(url: "https://github.com/micheltlutz/MLNetworkLayer.git", from: "4.0.0")
+    .package(url: "https://github.com/micheltlutz/ml-network-layer.git", from: "4.0.0")
+],
+targets: [
+    .target(
+        name: "App",
+        dependencies: [.product(name: "MLNetworkLayer", package: "ml-network-layer")]
+    )
 ]
 ```
 
 No Xcode: **File → Add Package Dependencies…** e cole a URL do repositório.
+
+O repositório se chama `ml-network-layer`; o produto e o módulo continuam `MLNetworkLayer` (`import MLNetworkLayer`). A URL antiga, `.../MLNetworkLayer`, segue redirecionando.
 
 ## Início rápido
 

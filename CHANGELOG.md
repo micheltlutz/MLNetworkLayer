@@ -9,6 +9,11 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Alterado
+- O repositório passa a se chamar `ml-network-layer`. Pacote, produto e módulo continuam `MLNetworkLayer`; a URL antiga segue redirecionando. Em `Package.swift`, o argumento `package:` de `.product(name:package:)` passa a ser `"ml-network-layer"` (#25).
+
 ## [4.0.0] - 2026-11-30
 
 API nova, com rotas e erros tipados. A API da linha 3.x continua disponível, marcada como deprecated; o guia de migração está em [DOCUMENTATION.md](DOCUMENTATION.md#migração-da-3x-para-a-40).
