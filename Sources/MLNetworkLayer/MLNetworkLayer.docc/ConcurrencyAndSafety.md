@@ -20,8 +20,4 @@ Cancelar a `Task` que aguarda `send` resulta em ``NetworkError/cancelled``, e na
 
 Estado mutável de um middleware, como um token que se renova, pertence a um `actor`.
 
-## API antiga
-
-``NetworkManager`` continua ``Sendable`` e cria um ``JSONDecoder`` por requisição. O método assíncrono `request(with:)` é `@concurrent`, e uma `Task` cancelada lança `CancellationError`.
-
-``RequestConfig`` adota ``Sendable`` via `@unchecked`, porque guarda `[String: Any]` e `AnyClass?`: não altere uma instância enquanto ela estiver em uso por uma requisição. Esse é o último `@unchecked Sendable` do pacote e sai com a API antiga, na 5.0.
+Não há `@unchecked Sendable` no pacote.

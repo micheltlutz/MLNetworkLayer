@@ -7,7 +7,7 @@
 [![Swift](https://img.shields.io/badge/Swift-6.2-orange.svg)](https://swift.org)
 [![Platform](https://img.shields.io/badge/Platform-iOS%20%7C%20macOS%20%7C%20tvOS%20%7C%20watchOS%20%7C%20visionOS-lightgrey.svg)](https://developer.apple.com)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-4.1.0-green.svg)](https://github.com/micheltlutz/ml-network-layer/releases)
+[![Version](https://img.shields.io/badge/Version-5.0.0-green.svg)](https://github.com/micheltlutz/ml-network-layer/releases)
 
 Camada de rede para apps Apple, com rotas tipadas, `async`/`await` e erros tipados. Sem dependências externas.
 
@@ -31,7 +31,7 @@ No `Package.swift`:
 
 ```swift ignore
 dependencies: [
-    .package(url: "https://github.com/micheltlutz/ml-network-layer.git", from: "4.1.0")
+    .package(url: "https://github.com/micheltlutz/ml-network-layer.git", from: "5.0.0")
 ],
 targets: [
     .target(
@@ -236,11 +236,16 @@ Cancelar a `Task` que aguarda a chamada resulta em `NetworkError.cancelled`.
 
 ## Documentação
 
-- [DOCUMENTATION.md](DOCUMENTATION.md): guia de uso e **migração da 3.x para a 4.0**.
+- [DOCUMENTATION.md](DOCUMENTATION.md): guia de uso e migração a partir da 3.x.
 - DocC: abra o pacote no Xcode e use **Product → Build Documentation**.
 - [CHANGELOG.md](CHANGELOG.md): histórico de versões.
 
-A API da linha 3.x (`NetworkManager`, `RequestConfig`, `ErrorHandler`) continua disponível na 4.0, marcada como deprecated, e será removida na 5.0.
+## Migração para a 5.0
+
+A 5.0 remove a API da linha 3.x (`NetworkManager`, `RequestConfig`, `ErrorHandler` e os tipos ligados a eles), que estava marcada como deprecated desde a 4.0. O cliente não mudou.
+
+- **Seu código só usa `APIClient`:** troque a versão para `from: "5.0.0"`. Nada mais muda em relação à 4.1.
+- **Seu código ainda usa a API da 3.x:** fique primeiro na 4.1 (`"4.1.0"..<"5.0.0"`), onde ela ainda compila com avisos, converta rota por rota com o [de-para do guia](DOCUMENTATION.md#migração-da-3x-para-a-40) e só então suba para a 5.0.
 
 ## Agentes de IA
 
