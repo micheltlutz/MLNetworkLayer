@@ -231,6 +231,10 @@ A API da linha 3.x (`NetworkManager`, `RequestConfig`, `ErrorHandler`) continua 
 
 Os exemplos deste README e do guia são compilados no CI por `Scripts/check-doc-snippets.sh`.
 
+## Contribuindo
+
+Issues e pull requests são bem-vindos. Veja o [guia de contribuição](CONTRIBUTING.md), o [código de conduta](CODE_OF_CONDUCT.md) e a [política de segurança](SECURITY.md).
+
 ## Licença
 
 MIT. Veja [LICENSE](LICENSE).
