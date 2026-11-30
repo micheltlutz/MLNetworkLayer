@@ -11,6 +11,7 @@ struct NetworkErrorsTests {
         (NetworkErrors.unknownFailure, -1006),
         (NetworkErrors.notConnected, -1009)
     ])
+    @available(*, deprecated)
     func networkErrorsCodes(error: NetworkErrors, code: Int) {
         #expect(error.code == code)
     }
@@ -22,6 +23,7 @@ struct NetworkErrorsTests {
         .connectionLost,
         .notConnected
     ])
+    @available(*, deprecated)
     func networkErrorsDescriptions(error: NetworkErrors) {
         #expect(error.errorDescription != nil)
     }
@@ -34,6 +36,7 @@ struct NetworkErrorsTests {
         (NetworkErrors.HTTPErrors.timeOut, 408),
         (NetworkErrors.HTTPErrors.internalServerError, 500)
     ])
+    @available(*, deprecated)
     func httpErrorsCodes(error: NetworkErrors.HTTPErrors, code: Int) {
         #expect(error.code == code)
     }
@@ -46,6 +49,7 @@ struct NetworkErrorsTests {
         .timeOut,
         .internalServerError
     ])
+    @available(*, deprecated)
     func httpErrorsDescriptions(error: NetworkErrors.HTTPErrors) {
         #expect(error.errorDescription != nil)
     }

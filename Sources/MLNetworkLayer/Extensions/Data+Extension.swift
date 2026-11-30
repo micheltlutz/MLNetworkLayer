@@ -1,25 +1,13 @@
-public import Foundation
+import Foundation
 
-/// Simple extensions for Data
-public extension Data {
-
-    /// Return Data with `utf8` value, returns empty JSON object if data is empty
+extension Data {
+    /// Os mesmos bytes, ou `{}` quando vazio, para a API antiga decodificar respostas sem corpo.
     var value: Data {
-        guard !self.isEmpty else {
-            return "{}".data(using: .utf8) ?? self
-        }
-        return self
+        isEmpty ? Data("{}".utf8) : self
     }
 
-    // MARK: - For test uses
-
-    /// Returns optional String for Data
+    /// Texto UTF-8 para o log de debug, com `\/` do JSON mostrado como `/`.
     func toString() -> String? {
-        return (String(data: self, encoding: .utf8)?.replacingOccurrences(of: "\\/", with: ""))
-    }
-
-    /// Returns Base64 String for Data
-    func toBase64() -> String {
-        return self.base64EncodedString()
+        String(data: self, encoding: .utf8)?.replacingOccurrences(of: "\\/", with: "/")
     }
 }

@@ -3,6 +3,7 @@ import Testing
 
 struct ProviderEncodingTests {
     @Test
+    @available(*, deprecated)
     func networkProviderTypes() {
         let networkProvider = NetworkProviderType.network
         let stubProvider = NetworkProviderType.stub
@@ -10,6 +11,7 @@ struct ProviderEncodingTests {
     }
 
     @Test
+    @available(*, deprecated)
     func parameterEncodingTypes() {
         let bodyEncoding = ParameterEncoding.body
         let urlEncoding = ParameterEncoding.url

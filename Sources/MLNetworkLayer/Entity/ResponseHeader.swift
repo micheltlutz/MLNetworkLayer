@@ -1,5 +1,6 @@
 import Foundation
 
+@available(*, deprecated, message: "Use APIClient.response(for:) e HTTPResponse. Será removido na 5.0.")
 public struct ResponseHeader: Decodable, Equatable, Sendable {
     public let userInfo: String?
     public let contentType: String?

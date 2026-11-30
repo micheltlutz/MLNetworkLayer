@@ -4,6 +4,7 @@ public import Foundation
 ///
 /// Implementações típicas incluem ``RequestConfig``. O protocolo é ``Sendable``; implementações com
 /// `[String: Any]` costumam usar `@unchecked Sendable` com contrato de imutabilidade durante a requisição.
+@available(*, deprecated, message: "Use APIClient e Request<Response>. Será removido na 5.0.")
 public protocol RequestConfigProtocol: Sendable {
     /// Esquema da URL (`http`, `https`).
     var scheme: String { get }
@@ -32,9 +33,6 @@ public protocol RequestConfigProtocol: Sendable {
     /// Como `parameters` são serializados (query ou JSON no corpo).
     var parametersEncoding: ParameterEncoding { get }
 
-    /// Dados de exemplo para testes (opcional).
-    var sampleData: Data? { get }
-
     /// Quando `true`, em builds de debug o manager pode registrar URL e payload.
     var debugMode: Bool { get }
 
@@ -53,6 +51,7 @@ enum RequestBuildFailure: Error {
     case invalidBody
 }
 
+@available(*, deprecated)
 extension RequestConfigProtocol {
     /// Monta um `URLRequest` a partir dos campos do protocolo.
     func createUrlRequest() throws(RequestBuildFailure) -> URLRequest {

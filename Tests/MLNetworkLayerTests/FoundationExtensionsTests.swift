@@ -25,13 +25,11 @@ struct FoundationExtensionsTests {
         #expect(data.toString() == jsonString)
     }
 
+    /// O JSON escapa "/" como "\/"; o texto de debug tem de mostrar a barra, não removê-la.
     @Test
-    func dataToBase64() throws {
-        let testString = "Hello World"
-        let data = try #require(testString.data(using: .utf8))
-        let base64 = data.toBase64()
-        #expect(base64.isEmpty == false)
-        #expect(Data(base64Encoded: base64) == data)
+    func dataToStringKeepsEscapedSlashes() throws {
+        let data = Data(#"{"url":"https:\/\/api.test\/users"}"#.utf8)
+        #expect(data.toString() == #"{"url":"https://api.test/users"}"#)
     }
 
     @Test

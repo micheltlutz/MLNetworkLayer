@@ -4,6 +4,7 @@ import Testing
 
 struct ResponseModelsTests {
     @Test
+    @available(*, deprecated)
     func responseHeaderDecoding() throws {
         let dictionary: [AnyHashable: Any] = [
             "user-info": "test-user",
@@ -18,6 +19,7 @@ struct ResponseModelsTests {
     }
 
     @Test
+    @available(*, deprecated)
     func responseHeaderEquality() throws {
         let dict1: [AnyHashable: Any] = [
             "user-info": "test",
@@ -35,6 +37,7 @@ struct ResponseModelsTests {
     }
 
     @Test
+    @available(*, deprecated)
     func defaultErrorDecoding() throws {
         let json = #"{"message":"Test error","code":"ERR001"}"#
         let data = try #require(json.data(using: .utf8))
@@ -47,6 +50,7 @@ struct ResponseModelsTests {
     }
 
     @Test
+    @available(*, deprecated)
     func defaultErrorDecodingWithoutCode() throws {
         let json = #"{"message":"Test error"}"#
         let data = try #require(json.data(using: .utf8))
@@ -59,6 +63,7 @@ struct ResponseModelsTests {
     }
 
     @Test
+    @available(*, deprecated)
     func resourceCreatedDecodesFromEmptyJSON() throws {
         let data = try #require("{}".data(using: .utf8))
         let decoded = try JSONDecoder().decode(ResourceCreated.self, from: data)
