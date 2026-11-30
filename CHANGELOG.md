@@ -9,11 +9,15 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [4.1.0] - 2026-11-30
 
 ### Adicionado
+- `APIClient.response(for:)` aceita `Request<Void>` e devolve `HTTPResponse<Void>`: dá para ler o status e os cabeçalhos de uma resposta sem corpo, como o `Location` de um 201 (#27).
 - Plugin do Claude Code com a skill `using-ml-network-layer`, em `plugins/ml-network-layer/`: a API da 4.x numa página, regras de concorrência e tabela de sintoma e correção para agentes de IA. Os testes da skill estão em `docs/skill-checks.md`.
 - Ícone do projeto (`plugins/ml-network-layer/icon.svg` e `icon.png`).
+
+### Corrigido
+- `Scripts/check-doc-snippets.sh` falhava quando o diretório do repositório não tinha o nome do produto, como passou a acontecer no CI depois da troca de nome.
 
 ### Alterado
 - O repositório passa a se chamar `ml-network-layer`. Pacote, produto e módulo continuam `MLNetworkLayer`; a URL antiga segue redirecionando. Em `Package.swift`, o argumento `package:` de `.product(name:package:)` passa a ser `"ml-network-layer"` (#25).

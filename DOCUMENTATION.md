@@ -1,6 +1,6 @@
 # Guia do MLNetworkLayer
 
-> Versão 4.0.0 · [README](README.md) · [CHANGELOG](CHANGELOG.md)
+> Versão 4.1.0 · [README](README.md) · [CHANGELOG](CHANGELOG.md)
 
 - [Peças](#peças)
 - [Rotas](#rotas)
@@ -90,6 +90,13 @@ try await client.send(Articles.delete(id: 7))                       // sem corpo
 
 let created = try await client.response(for: Articles.create(ArticleDraft(title: "Olá")))
 print(created.statusCode, created.header("Location") ?? "", created.value.id)
+```
+
+`response(for:)` também aceita rotas `Request<Void>` (desde a 4.1.0), para ler o status ou um cabeçalho de uma resposta sem corpo:
+
+```swift
+let removal = try await client.response(for: Articles.delete(id: 7))
+print(removal.statusCode, removal.header("X-Request-ID") ?? "")
 ```
 
 - Qualquer status fora de 2xx lança `NetworkError.http`.

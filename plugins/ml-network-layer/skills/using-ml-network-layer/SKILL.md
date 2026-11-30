@@ -11,7 +11,7 @@ Routes are values (`Request<Response>`), one `APIClient` sends them, and every f
 
 `grep -i -E -A8 'network-?layer' Package.resolved` (Xcode: `*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`).
 
-- **4.x:** this page.
+- **4.x:** this page. Where 4.0.0 and 4.1.0 differ, the line says so.
 - **3.x:** `APIClient` does not exist. The API there is `NetworkManager` with `RequestConfig`, and errors arrive as `ErrorHandler`. To upgrade, follow the section "Migração da 3.x para a 4.0" in the package's `DOCUMENTATION.md`.
 
 In 4.x those 3.x types (also `ResponseHeader` and `ResourceCreated`) still compile, but every use is a deprecation warning and they are removed in 5.0. Write new code with `APIClient`.
@@ -21,12 +21,12 @@ The package's documentation and deprecation messages are in Portuguese; Portugue
 **Declaring the dependency.** The repository is `ml-network-layer`; the product and the module are `MLNetworkLayer`. In a `Package.swift` name both:
 
 ```swift
-.package(url: "https://github.com/micheltlutz/ml-network-layer.git", from: "4.0.0")
+.package(url: "https://github.com/micheltlutz/ml-network-layer.git", from: "4.1.0")
 // in the target:
 .product(name: "MLNetworkLayer", package: "ml-network-layer")
 ```
 
-`package:` is the last component of the URL (or of the path, for a local checkout). `import MLNetworkLayer` does not change.
+`package:` is the last component of the URL without `.git` (or of the path, for a local checkout). `import MLNetworkLayer` does not change.
 
 ## The whole API (4.x)
 
@@ -38,7 +38,7 @@ import MLNetworkLayer
 // Routes. `Response` is a marker: Void for "no body".
 Request<Response>(_ method: HTTPMethod, _ path: String, query: [URLQueryItem] = [],
                   headers: [String: String] = [:], body: (any Encodable & Sendable)? = nil)
-// Factories take exactly these parameters and nothing else:
+// Factories take exactly these parameters and nothing else; `query:` and `body:` may be left out (`.post("/items")`):
 .get(path, query: [])   .post(path, body: nil)   .put(path, body: nil)   .patch(path, body: nil)   .delete(path)
 // For anything else (headers, query on a POST, HEAD) use the initializer or set the vars:
 //   var r = Request<T>.post("/x", body: payload); r.query = [...]; r.headers["X-Trace"] = id
@@ -52,7 +52,8 @@ APIClient(baseURL: URL, transport: any HTTPTransport = URLSessionTransport(), mi
           decoder: @Sendable () -> JSONDecoder = { JSONDecoder() }, encoder: @Sendable () -> JSONEncoder = { JSONEncoder() })
 client.send(_: Request<T>) async throws(NetworkError) -> T                         // T: Decodable
 client.send(_: Request<Void>) async throws(NetworkError)                           // 204, or body ignored
-client.response(for: Request<T>) async throws(NetworkError) -> HTTPResponse<T>     // T: Decodable; there is no Request<Void> variant
+client.response(for: Request<T>) async throws(NetworkError) -> HTTPResponse<T>     // T: Decodable
+client.response(for: Request<Void>) async throws(NetworkError) -> HTTPResponse<Void>   // from 4.1.0; 4.0.0 does not have it
 HTTPResponse<T>: .value: T   .statusCode: Int   .header(_ name: String) -> String?   .urlResponse: HTTPURLResponse
 
 enum NetworkError: Error, Sendable {
@@ -79,7 +80,7 @@ protocol Middleware: Sendable {
 RetryMiddleware(maxAttempts: Int = 3, baseDelay: TimeInterval = 0.5, maxDelay: TimeInterval = 30, sleep: (@Sendable (TimeInterval) async throws -> Void)? = nil)
 LoggingMiddleware(logger: Logger = Logger(subsystem: "MLNetworkLayer", category: "HTTP"), includeHeaders: Bool = false)
 LoggingMiddleware(includeHeaders: Bool = false, log: @Sendable (String) -> Void)
-MLNetworkLayerVersion.current   // "4.0.0"
+MLNetworkLayerVersion.current   // the resolved version as a string, such as "4.1.0"
 ```
 
 ## Behaviour to rely on
@@ -88,7 +89,7 @@ MLNetworkLayerVersion.current   // "4.0.0"
 - **Headers:** `Accept: application/json` always, `Content-Type: application/json` when there is a body. `defaultHeaders` replace those, `request.headers` replace both, and a header set by a middleware replaces all of them. Names are case-insensitive.
 - **Status:** anything outside 2xx throws `.http`. The library defines no error-body shape and no user-facing text: decode your server's body with `failure.decode(_:)`. That call uses a plain `JSONDecoder`, not the client's; pass `decoder:` if the error body needs strategies.
 - **Empty body:** fine for `Request<Void>`; for a decodable `T` it throws `.decoding`. A route that answers 204 is `Request<Void>`.
-- **Status and headers of a success:** `response(for:)`, for routes with a decodable body. For a response with no body (`Request<Void>`) they are not exposed in 4.0; only a middleware sees them.
+- **Status and headers of a success:** `response(for:)`. From 4.1.0 it also takes `Request<Void>`, for a response with no body (the `Location` of a 201); the body, if any, is ignored. On 4.0.0 it needs a decodable body, and for `Request<Void>` only a middleware sees them.
 - **Coders:** the `decoder:` and `encoder:` closures run on every request, and there is no per-request coder. Strategies go there: `decoder.dateDecodingStrategy = .iso8601`, `decoder.keyDecodingStrategy = .convertFromSnakeCase`, `encoder.dateEncodingStrategy = .iso8601`, `encoder.keyEncodingStrategy = .convertToSnakeCase`.
 - **Authentication:** a token that never changes can go in `defaultHeaders: ["Authorization": "Bearer ..."]`. A token that can change needs a middleware (see the example). With `[RetryMiddleware(), BearerAuth(...)]` the token is read again on every attempt.
 - **Cancellation:** cancelling the task makes the call throw `NetworkError.cancelled`. A task that is already cancelled runs no middleware and sends nothing.
@@ -219,7 +220,7 @@ For a request body, assert on `sent.httpBody`; set `encoder.outputFormatting = [
 | `type '_ErrorCodeProtocol' has no member 'http'` in a `catch` | The `catch` is untyped. In a closure: `do throws(NetworkError) { ... } catch { ... }`. With another throwing call in the same `do`: `catch let error as NetworkError { ... } catch { ... }` |
 | `conformance of 'T' to protocol 'Decodable' may be isolated and cannot be passed to @concurrent context` | Constrain the generic: `T: Decodable & Sendable` |
 | `type 'Any' cannot conform to 'Encodable'` | `body:` takes `Encodable & Sendable`: a struct, or a dictionary with one value type such as `[String: String]` |
-| `type 'Void' cannot conform to 'Decodable'` on `response(for:)` | There is no `Request<Void>` variant. Use `send`; the status and headers of a body-less response are not available to the caller in 4.0 |
+| `type 'Void' cannot conform to 'Decodable'` on `response(for:)` | The project resolved 4.0.0, where `response(for:)` needs a decodable body. It takes `Request<Void>` from 4.1.0: update the package. Replacing the call with `send` compiles but returns nothing, so the status and headers are lost |
 | `cannot specialize non-generic type 'Request'` | The app has its own `Request`: write `MLNetworkLayer.Request<T>` |
 | `product 'MLNetworkLayer' required by package '...' target '...' not found` | The dependency was written as the plain string `"MLNetworkLayer"`: use `.product(name: "MLNetworkLayer", package: "ml-network-layer")` |
 | `cannot find 'APIClient' in scope` | The project resolved 3.x, or the target lacks the `MLNetworkLayer` product or the import |
