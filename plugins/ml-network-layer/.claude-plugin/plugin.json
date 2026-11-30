@@ -1,0 +1,18 @@
+{
+  "name": "ml-network-layer",
+  "displayName": "ML Network Layer",
+  "version": "0.1.0",
+  "description": "Skill for Swift apps that use the MLNetworkLayer package: the 4.x API (APIClient, Request, NetworkError, transports, middlewares), the concurrency rules that stop the build, and a symptom-to-fix table. Offline: plain Markdown.",
+  "author": {
+    "name": "Michel Lutz",
+    "url": "https://github.com/micheltlutz"
+  },
+  "homepage": "https://github.com/micheltlutz/ml-network-layer",
+  "repository": "https://github.com/micheltlutz/ml-network-layer",
+  "license": "MIT",
+  "icon": "./icon.png",
+  "documentationUrl": "https://github.com/micheltlutz/ml-network-layer/blob/main/plugins/ml-network-layer/README.md",
+  "supportUrl": "https://github.com/micheltlutz/ml-network-layer/issues",
+  "privacyPolicyUrl": "https://github.com/micheltlutz/ml-network-layer/blob/main/plugins/ml-network-layer/PRIVACY.md",
+  "keywords": ["swift", "networking", "http", "swift-concurrency", "ios", "macos", "spm"]
+}

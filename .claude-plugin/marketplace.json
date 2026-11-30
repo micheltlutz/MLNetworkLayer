@@ -1,0 +1,19 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ml-network-layer",
+  "description": "Claude Code skill for apps that call HTTP APIs with the MLNetworkLayer Swift package.",
+  "owner": {
+    "name": "Michel Lutz",
+    "url": "https://github.com/micheltlutz"
+  },
+  "plugins": [
+    {
+      "name": "ml-network-layer",
+      "description": "What to check before reading the MLNetworkLayer source: the 4.x API in one page, the concurrency rules that stop the build, and a symptom-to-fix table.",
+      "source": "./plugins/ml-network-layer",
+      "author": { "name": "Michel Lutz" },
+      "homepage": "https://github.com/micheltlutz/ml-network-layer",
+      "category": "development"
+    }
+  ]
+}
