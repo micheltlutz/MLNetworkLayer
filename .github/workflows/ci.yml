@@ -26,7 +26,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      # Package.swift: swift-tools-version 6.0 — requer Xcode 16+ (Swift 6).
+      # Package.swift: swift-tools-version 6.2 — requer Xcode 26+ (Swift 6.2).
       # Sem versão fixa: o pacote tem de passar no Xcode estável mais recente do runner.
       - name: Xcode estável mais recente
         uses: maxim-lobanov/setup-xcode@v1

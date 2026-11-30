@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// Descreve host, caminho, método, parâmetros e opções de decodificação para uma chamada HTTP.
 ///

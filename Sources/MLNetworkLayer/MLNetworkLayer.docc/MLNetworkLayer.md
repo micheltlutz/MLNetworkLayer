@@ -12,6 +12,15 @@ Use ``NetworkManager`` com ``RequestConfig`` (ou outro tipo que adote ``RequestC
 
 ## Tópicos
 
+### Cliente (4.0)
+- ``APIClient``
+- ``Request``
+- ``HTTPResponse``
+- ``NetworkError``
+- ``HTTPFailure``
+- ``HTTPTransport``
+- ``URLSessionTransport``
+
 ### Essenciais
 - ``NetworkManager``
 - ``NetworkManagerProtocol``

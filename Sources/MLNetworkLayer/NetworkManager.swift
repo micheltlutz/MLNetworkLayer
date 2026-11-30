@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// Orquestra requisições HTTP com `URLSession` e decodificação JSON.
 ///
@@ -54,7 +54,7 @@ public final class NetworkManager: Sendable {
     }
 
     /// Monta o `URLRequest` ou devolve o ``ErrorHandler`` correspondente à falha de construção.
-    private func makeURLRequest(with config: RequestConfigProtocol) throws(ErrorHandler) -> URLRequest {
+    private func makeURLRequest(with config: any RequestConfigProtocol) throws(ErrorHandler) -> URLRequest {
         do {
             return try config.createUrlRequest()
         } catch {
@@ -95,7 +95,8 @@ private struct HTTPStatusFailure: Error {
 
 // MARK: - NetworkManagerProtocol
 extension NetworkManager: NetworkManagerProtocol {
-    public func request<T: Decodable & Sendable, H: Decodable & Sendable>(with config: RequestConfigProtocol) async throws -> (object: T, header: H?) {
+    @concurrent
+    public func request<T: Decodable & Sendable, H: Decodable & Sendable>(with config: any RequestConfigProtocol) async throws -> (object: T, header: H?) {
         switch config.provider {
         case .network:
             return try await networkRequestAsync(with: config)
@@ -106,7 +107,7 @@ extension NetworkManager: NetworkManagerProtocol {
 
     @available(*, deprecated, message: "Use async/await version: request(with:) async throws -> (T, H?)")
     public func request<T: Decodable & Sendable, H: Decodable & Sendable>(
-        with config: RequestConfigProtocol,
+        with config: any RequestConfigProtocol,
         completion: @escaping @Sendable (Result<(object: T, header: H?), ErrorHandler>) -> Void
     ) {
         switch config.provider {
@@ -127,7 +128,7 @@ extension NetworkManager: NetworkManagerProtocol {
         }
     }
 
-    private func networkRequestAsync<T: Decodable & Sendable, H: Decodable & Sendable>(with config: RequestConfigProtocol) async throws -> (object: T, header: H?) {
+    private func networkRequestAsync<T: Decodable & Sendable, H: Decodable & Sendable>(with config: any RequestConfigProtocol) async throws -> (object: T, header: H?) {
         let urlRequest = try makeURLRequest(with: config)
 
         do {
@@ -162,13 +163,13 @@ extension NetworkManager: NetworkManagerProtocol {
         }
     }
 
-    private func stubRequestAsync<T: Decodable & Sendable, H: Decodable & Sendable>(with config: RequestConfigProtocol) async throws -> (object: T, header: H?) {
+    private func stubRequestAsync<T: Decodable & Sendable, H: Decodable & Sendable>(with config: any RequestConfigProtocol) async throws -> (object: T, header: H?) {
         let object: T = try loadStubObject(with: config)
         return (object: object, header: nil)
     }
 
     /// Carrega e decodifica o corpo do stub a partir do bundle (I/O síncrono; use apenas no caminho `async` do manager).
-    private func loadStubObject<T: Decodable & Sendable>(with config: RequestConfigProtocol) throws -> T {
+    private func loadStubObject<T: Decodable & Sendable>(with config: any RequestConfigProtocol) throws -> T {
         guard let bundleClass = config.bundleClass else {
             throw ErrorHandler(defaultError: NetworkErrors.malformedUrl)
         }
@@ -197,7 +198,7 @@ extension NetworkManager: NetworkManagerProtocol {
     }
 
     private func networkRequest<T: Decodable & Sendable, H: Decodable & Sendable>(
-        with config: RequestConfigProtocol,
+        with config: any RequestConfigProtocol,
         completion: @escaping @Sendable (Result<(object: T, header: H?), ErrorHandler>) -> Void
     ) {
         let urlRequest: URLRequest
@@ -253,7 +254,7 @@ extension NetworkManager: NetworkManagerProtocol {
     }
 
     private func stubRequest<T: Decodable & Sendable>(
-        with config: RequestConfigProtocol,
+        with config: any RequestConfigProtocol,
         completion: @escaping @Sendable (Result<T, ErrorHandler>) -> Void
     ) {
         do {
@@ -286,7 +287,7 @@ extension NetworkManager {
         #endif
     }
 
-    private func checkErrorCodeWith(_ error: Error) throws {
+    private func checkErrorCodeWith(_ error: any Error) throws {
         if error._code == NetworkErrors.connectionLost.code {
             throw NetworkErrors.connectionLost
         } else if error._code == NetworkErrors.notConnected.code {
@@ -301,7 +302,7 @@ extension NetworkManager {
         data: Data?,
         statusCode: Int? = nil,
         error: R,
-        config: RequestConfigProtocol,
+        config: any RequestConfigProtocol,
         completion: @escaping @Sendable (Result<T, ErrorHandler>) -> Void
     ) where R: NetworkErrorsProtocol {
         #if DEBUG

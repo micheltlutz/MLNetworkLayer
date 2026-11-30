@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// Erros de transporte, decodificação e URL usados pela camada de rede antes ou depois da resposta HTTP.
 public enum NetworkErrors: NSInteger, LocalizedError, NetworkErrorsProtocol {

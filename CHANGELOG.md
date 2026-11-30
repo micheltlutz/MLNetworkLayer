@@ -9,6 +9,21 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+Em preparação para a 4.0.0.
+
+### Adicionado
+- `APIClient` e `Request<Response>`: a rota carrega o tipo de resposta, o corpo é `Encodable` e `Request<Void>` cobre respostas sem corpo (#11).
+- `NetworkError`: erro único e tipado (`throws(NetworkError)`), que preserva o corpo da resposta de erro e o `DecodingError` (#12).
+- `HTTPTransport` e `URLSessionTransport`: transporte injetável, para testar sem rede (#13).
+- `HTTPResponse` e `HTTPFailure`: acesso a status e cabeçalhos da resposta.
+
+### Alterado
+- **Breaking:** `swift-tools-version` 6.2 (Xcode 26+). As plataformas mínimas não mudam (#16).
+- O pacote adota `NonisolatedNonsendingByDefault`, `InferIsolatedConformances`, `ExistentialAny`, `InternalImportsByDefault` e `MemberImportVisibility` (#16).
+- `NetworkManager.request(with:)` assíncrono passa a ser declarado `@concurrent`, mantendo rede e decodificação fora do actor de quem chama.
+
 ## [3.0.1] - 2026-11-30
 
 ### Corrigido

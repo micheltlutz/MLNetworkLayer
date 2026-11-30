@@ -1,5 +1,13 @@
 # Concorrência e segurança
 
+## ``APIClient``
+
+``APIClient`` é um valor imutável e ``Sendable``, sem `@unchecked`: o corpo de ``Request`` é `Encodable & Sendable` e a query usa `URLQueryItem`.
+
+Os métodos `send` e `response(for:)` são `@concurrent`: rede e decodificação correm fora do actor de quem chama, mesmo com `NonisolatedNonsendingByDefault`. Por isso o tipo de resposta precisa de uma conformidade a `Decodable` utilizável fora de qualquer actor. Em módulos com `MainActor` como isolamento padrão, declare os modelos como `nonisolated struct`; sem isso o compilador recusa a chamada.
+
+Cancelar a `Task` resulta em ``NetworkError/cancelled``.
+
 ## ``NetworkManager`` e `Sendable`
 
 ``NetworkManager`` é uma classe `final` marcada como ``Sendable``. Ela não compartilha um ``JSONDecoder`` mutável entre requisições: cada decodificação cria um decoder configurado com a estratégia de data da configuração, o que torna o uso concorrente no mesmo manager seguro para a parte de JSON.

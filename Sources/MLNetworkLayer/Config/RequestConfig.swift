@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// Implementação padrão de ``RequestConfigProtocol`` para montar URLs e parâmetros.
 ///
