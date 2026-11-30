@@ -6,7 +6,7 @@
 
 ## Cancelamento
 
-No caminho **rede** (``NetworkProviderType/network``), a chamada usa ``URLSession/data(for:)``. Quando a `Task` do chamador é cancelada, a operação de rede tende a ser cancelada de forma cooperativa; não é necessário um mecanismo extra na biblioteca para isso.
+No caminho **rede** (``NetworkProviderType/network``), a chamada usa ``URLSession/data(for:)``. Quando a `Task` do chamador é cancelada, a requisição é cancelada e a chamada lança `CancellationError` (não ``ErrorHandler``), para que o cancelamento não chegue ao app como erro apresentável.
 
 ## Tipos de resposta `T` e `H`
 

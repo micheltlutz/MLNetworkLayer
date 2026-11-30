@@ -1,6 +1,6 @@
 # 📚 Documentação MLNetworkLayer
 
-> **Versão:** 3.0.0 (`MLNetworkLayer.VERSION`)  
+> **Versão:** 3.0.1 (`MLNetworkLayer.VERSION`)  
 > **Autor:** Michel Tlutz  
 > **Website:** [micheltlutz.me](https://micheltlutz.me)  
 > **GitHub:** [@micheltlutz](https://github.com/micheltlutz)
@@ -151,7 +151,7 @@ func request<T: Decodable, H: Decodable>(
 - `headers`: Headers customizados
 - `parametersEncoding`: Tipo de encoding (.url ou .body)
 - `dateDecodeStrategy`: Estratégia de decodificação de datas
-- `debugMode`: Flag de debug
+- `debugMode`: Flag de debug (padrão `false`)
 - `provider`: Tipo de provedor (.network ou .stub)
 
 **Exemplo de Uso:**

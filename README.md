@@ -3,7 +3,7 @@
 [![Swift](https://img.shields.io/badge/Swift-6.0-orange.svg)](https://swift.org)
 [![Platform](https://img.shields.io/badge/Platform-iOS%20%7C%20macOS%20%7C%20tvOS%20%7C%20watchOS%20%7C%20visionOS-lightgrey.svg)](https://developer.apple.com)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-3.0.0-green.svg)](https://github.com/micheltlutz/MLNetworkLayer)
+[![Version](https://img.shields.io/badge/Version-3.0.1-green.svg)](https://github.com/micheltlutz/MLNetworkLayer)
 [![GitHub](https://img.shields.io/badge/GitHub-micheltlutz-181717.svg?logo=github)](https://github.com/micheltlutz)
 [![Website](https://img.shields.io/badge/Website-micheltlutz.me-00ADD8.svg)](https://micheltlutz.me)
 
@@ -413,6 +413,21 @@ do {
 }
 ```
 
+### Cancelamento
+
+Quando a `Task` que aguarda `request(with:)` é cancelada, a chamada lança `CancellationError`, não `ErrorHandler`. Trate-o à parte para não mostrar erro ao usuário:
+
+```swift
+do {
+    let response: (User, ResponseHeader?) = try await networkManager.request(with: config)
+    show(response.0)
+} catch is CancellationError {
+    // A tela saiu ou a tarefa foi substituída: nada a mostrar.
+} catch let error as ErrorHandler {
+    show(error)
+}
+```
+
 ### Tipos de Erros
 
 #### NetworkErrors
@@ -434,7 +449,7 @@ do {
 
 ## 🔍 Debug Mode
 
-Ative o modo debug para ver logs detalhados das requisições:
+O modo debug vem desligado. Ative-o por requisição para ver logs detalhados (corpo da resposta e comando cURL, incluindo headers como `Authorization`):
 
 ```swift
 let config = RequestConfig(
@@ -556,6 +571,21 @@ do {
 - **Sem breaking changes** na API pública assíncrona típica (`request(with:)` com `async throws`).
 - **Testes do pacote:** migração para **Swift Testing**, organizados por contexto em `Tests/MLNetworkLayerTests/` (pastas e ficheiros por domínio).
 - Se integrares os testes deste repositório como referência, atualiza exemplos de `XCTest` para Swift Testing.
+
+### De 3.0.0 para 3.0.1
+
+Sem mudança de API. Dois comportamentos mudam:
+
+- **Cancelamento:** uma `Task` cancelada lança `CancellationError` em vez de `ErrorHandler`.
+- **`debugMode`:** o padrão de `RequestConfig` passa a ser `false`. Passe `debugMode: true` para manter o log.
+
+`ErrorHandler.code` também passa a trazer o status HTTP real para qualquer resposta fora de 2xx (antes, status como 409 ou 503 chegavam como `-1001`).
+
+## 🚢 Publicando uma versão
+
+1. Atualize `MLNetworkLayer.VERSION` e adicione a seção `## [X.Y.Z]` ao `CHANGELOG.md`; faça o merge em `main`.
+2. Em `main`, rode `Scripts/release.sh X.Y.Z`. O script confere árvore limpa, sincronia com `origin/main`, versão e CHANGELOG, roda os testes e envia a tag anotada.
+3. O workflow **Release** valida a tag de novo e publica o GitHub Release com as notas do CHANGELOG.
 
 ## 🤝 Contribuindo
 

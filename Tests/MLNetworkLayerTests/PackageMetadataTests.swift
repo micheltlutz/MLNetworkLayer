@@ -4,6 +4,6 @@ import Testing
 struct PackageMetadataTests {
     @Test
     func versionNumber() {
-        #expect(MLNetworkLayer.VERSION.rawValue == "3.0.0")
+        #expect(MLNetworkLayer.VERSION.rawValue == "3.0.1")
     }
 }

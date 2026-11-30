@@ -6,9 +6,9 @@ Camada de rede com `async`/`await`, decodificação JSON e erros tipados para Ap
 
 Use ``NetworkManager`` com ``RequestConfig`` (ou outro tipo que adote ``RequestConfigProtocol``) para executar chamadas HTTP e decodificar respostas com `Codable`.
 
-- **Versão:** a enum ``MLNetworkLayer`` expõe a versão semântica do módulo (atualmente **3.0.0**).
+- **Versão:** a enum ``MLNetworkLayer`` expõe a versão semântica do módulo (atualmente **3.0.1**).
 - **Concorrência:** o manager é ``Sendable``; cada requisição usa um ``JSONDecoder`` próprio para evitar condições de corrida.
-- **Cancelamento:** no fluxo de rede, ``URLSession`` propaga o cancelamento da `Task` que aguarda o método assíncrono `request(with:)` de ``NetworkManager``.
+- **Cancelamento:** no fluxo de rede, cancelar a `Task` que aguarda o método assíncrono `request(with:)` de ``NetworkManager`` cancela a requisição e lança `CancellationError`.
 
 ## Tópicos
 
