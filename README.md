@@ -124,6 +124,31 @@ struct StubTransport: HTTPTransport {
 let client = APIClient(baseURL: URL(string: "https://api.test")!, transport: StubTransport())
 ```
 
+Autenticação, retry e log entram como middlewares, sem tocar nas rotas. O primeiro da lista é o mais externo:
+
+```swift
+struct BearerAuth: Middleware {
+    let token: @Sendable () async throws -> String
+
+    func intercept(_ request: URLRequest, next: any HTTPTransport) async throws -> TransportResponse {
+        var request = request
+        request.setValue("Bearer \(try await token())", forHTTPHeaderField: "Authorization")
+        return try await next.send(request)
+    }
+}
+
+let client = APIClient(
+    baseURL: URL(string: "https://api.example.com/v1")!,
+    middlewares: [
+        LoggingMiddleware(),              // uma linha por requisição, em os.Logger
+        RetryMiddleware(maxAttempts: 3),  // repete GET/PUT/DELETE em 5xx, 429 e falhas de rede
+        BearerAuth(token: { "token-atual" })
+    ]
+)
+```
+
+`RetryMiddleware` não repete `POST` nem `PATCH`, e `LoggingMiddleware` nunca registra corpos; com `includeHeaders: true`, cabeçalhos de credencial saem como `<redacted>`.
+
 As seções abaixo descrevem a API da linha 3.x (`NetworkManager`).
 
 ## 🚀 Início Rápido

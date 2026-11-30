@@ -18,6 +18,9 @@ Em preparação para a 4.0.0.
 - `NetworkError`: erro único e tipado (`throws(NetworkError)`), que preserva o corpo da resposta de erro e o `DecodingError` (#12).
 - `HTTPTransport` e `URLSessionTransport`: transporte injetável, para testar sem rede (#13).
 - `HTTPResponse` e `HTTPFailure`: acesso a status e cabeçalhos da resposta.
+- `Middleware`: cadeia em volta do transporte, para autenticação, retry e log sem tocar nas rotas (#14).
+- `RetryMiddleware`: repete requisições idempotentes em falhas transitórias, com espera exponencial e cancelável (#14).
+- `LoggingMiddleware`: uma linha por requisição em `os.Logger`, sem corpos e com credenciais omitidas (#14).
 
 ### Alterado
 - **Breaking:** `swift-tools-version` 6.2 (Xcode 26+). As plataformas mínimas não mudam (#16).
