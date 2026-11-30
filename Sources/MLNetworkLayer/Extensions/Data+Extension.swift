@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// Simple extensions for Data
 public extension Data {

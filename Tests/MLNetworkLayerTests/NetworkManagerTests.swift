@@ -50,4 +50,14 @@ struct NetworkManagerTests {
             for try await _ in group {}
         }
     }
+
+    /// Chamado a partir do `MainActor`, o manager não pode decodificar na thread principal.
+    @Test(.tags(.networking))
+    @MainActor
+    func decodingRunsOffTheCallersActor() async throws {
+        try await withMockedResponse(body: "{}") { manager, config, _ in
+            let result: (ThreadProbe, ResponseHeader?) = try await manager.request(with: config)
+            #expect(result.0.decodedOnMainThread == false)
+        }
+    }
 }

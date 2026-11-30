@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// Erro de domínio retornado por ``NetworkManager`` com mensagem amigável e metadados opcionais.
 ///
@@ -29,7 +29,7 @@ public struct ErrorHandler: LocalizedError, Sendable {
           - data: The optional `Data` default `nil`
           - defaultError: The `Error`
      */
-    public init(statusCode: Int? = nil, data: Data? = nil, defaultError: Error) {
+    public init(statusCode: Int? = nil, data: Data? = nil, defaultError: any Error) {
         self.code = statusCode
         self.message = defaultError.localizedDescription
 
@@ -101,7 +101,7 @@ public struct ErrorHandler: LocalizedError, Sendable {
          - data: The optional `Data` default `nil`
          - defaultError: The `NetworkErrors` default `.decoderFailure`
     */
-    public init(statusCode: Int? = nil, data: Data? = nil, defaultError: NetworkErrorsProtocol = NetworkErrors.decoderFailure) {
+    public init(statusCode: Int? = nil, data: Data? = nil, defaultError: any NetworkErrorsProtocol = NetworkErrors.decoderFailure) {
         self.code = statusCode
         self.message = defaultError.errorDescription ?? ErrorHandler.defaultErrorMessage
 

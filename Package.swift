@@ -1,7 +1,16 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
+
+/// Comportamentos do modo de linguagem 7 adotados desde já.
+let upcomingFeatures: [SwiftSetting] = [
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+    .enableUpcomingFeature("InferIsolatedConformances"),
+    .enableUpcomingFeature("ExistentialAny"),
+    .enableUpcomingFeature("InternalImportsByDefault"),
+    .enableUpcomingFeature("MemberImportVisibility")
+]
 
 let package = Package(
     name: "MLNetworkLayer",
@@ -13,26 +22,19 @@ let package = Package(
         .visionOS(.v1)
     ],
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
             name: "MLNetworkLayer",
-            targets: ["MLNetworkLayer"]),
+            targets: ["MLNetworkLayer"])
     ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
         .target(
             name: "MLNetworkLayer",
-            swiftSettings: [
-                .enableUpcomingFeature("StrictConcurrency")
-            ]
+            swiftSettings: upcomingFeatures
         ),
         .testTarget(
             name: "MLNetworkLayerTests",
             dependencies: ["MLNetworkLayer"],
-            swiftSettings: [
-                .enableUpcomingFeature("StrictConcurrency")
-            ]
-        ),
+            swiftSettings: upcomingFeatures
+        )
     ]
 )
