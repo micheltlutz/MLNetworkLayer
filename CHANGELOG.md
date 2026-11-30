@@ -9,6 +9,23 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [3.0.1] - 2026-11-30
+
+### Corrigido
+- `PATCH` e `TRACE` eram enviados em minúsculas; o método passa a usar o valor HTTP exato (#2).
+- Status HTTP sem case em `HTTPErrors` (409, 422, 429, 503…) chegava como `decoderFailure` (-1001). `ErrorHandler.code` passa a trazer o status real, nas APIs `async` e de callback (#3).
+- A API `async` descartava o corpo de erro do servidor. `errorDescription` e `errorCode` voltam a refletir a resposta `{message, code}` (#4).
+- `parameters` com valores que não são JSON (`UUID`, `Date`) em `.body` derrubavam o processo. A requisição agora falha com `ErrorHandler`, sem ser enviada (#6).
+
+### Alterado
+- Cancelar a `Task` que aguarda `request(with:)` lança `CancellationError` em vez de `ErrorHandler` (#5).
+- `RequestConfig.debugMode` passa a ser `false` por padrão; o log de corpo e cURL só aparece quando pedido (#7).
+
+### Interno
+- Testes dos caminhos de erro do `NetworkManager` (#8).
+- CI no Xcode estável mais recente (#9).
+- Release por tag com `Scripts/release.sh` e o workflow `Release` (#10).
+
 ## [3.0.0] - 2026-04-17
 
 ### Adicionado

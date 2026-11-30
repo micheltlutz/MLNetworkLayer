@@ -11,7 +11,9 @@ public protocol NetworkManagerProtocol: AnyObject, Sendable {
         completion: @escaping @Sendable (Result<(object: T, header: H?), ErrorHandler>) -> Void
     )
 
-    /// Executa a requisição; cancela cooperativamente quando a `Task` que a aguarda é cancelada (fluxo rede).
+    /// Executa a requisição e lança ``ErrorHandler`` em caso de falha.
+    ///
+    /// Se a `Task` que a aguarda for cancelada (fluxo rede), lança `CancellationError`.
     func request<T: Decodable & Sendable, H: Decodable & Sendable>(
         with config: RequestConfigProtocol
     ) async throws -> (object: T, header: H?)
