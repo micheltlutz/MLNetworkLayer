@@ -593,17 +593,6 @@ class MockNetworkManager: NetworkManagerProtocol {
         
         throw ErrorHandler(defaultError: NetworkErrors.noData)
     }
-    
-    func request<T: Decodable, H: Decodable>(
-        with config: RequestConfigProtocol,
-        completion: @escaping @Sendable (Result<(object: T, header: H?), ErrorHandler>) -> Void
-    ) {
-        // Implementação callback-based para compatibilidade
-    }
-    
-    func receive(on queue: DispatchQueue) -> Self {
-        return self
-    }
 }
 
 // Uso em testes (Swift Testing):
@@ -677,7 +666,7 @@ Sem mudança de API. Dois comportamentos mudam:
 
 ## 🚢 Publicando uma versão
 
-1. Atualize `MLNetworkLayer.VERSION` e adicione a seção `## [X.Y.Z]` ao `CHANGELOG.md`; faça o merge em `main`.
+1. Atualize `MLNetworkLayerVersion.current` e adicione a seção `## [X.Y.Z]` ao `CHANGELOG.md`; faça o merge em `main`.
 2. Em `main`, rode `Scripts/release.sh X.Y.Z`. O script confere árvore limpa, sincronia com `origin/main`, versão e CHANGELOG, roda os testes e envia a tag anotada.
 3. O workflow **Release** valida a tag de novo e publica o GitHub Release com as notas do CHANGELOG.
 
