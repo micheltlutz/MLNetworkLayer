@@ -32,8 +32,8 @@ expect_refusal() {
 # make_root <dir> <versão no código> <conteúdo do CHANGELOG>
 make_root() {
     mkdir -p "$1/Sources/MLNetworkLayer"
-    printf 'public enum MLNetworkLayer: String {\n    case VERSION = "%s"\n}\n' "$2" \
-        > "$1/Sources/MLNetworkLayer/MLNetworkLayer.swift"
+    printf 'public enum MLNetworkLayerVersion {\n    public static let current = "%s"\n}\n' "$2" \
+        > "$1/Sources/MLNetworkLayer/MLNetworkLayerVersion.swift"
     printf '%s\n' "$3" > "$1/CHANGELOG.md"
 }
 
@@ -88,7 +88,7 @@ else
     flunk "release-check descarta o separador --- no fim da seção" "status=$status saída=$out"
 fi
 
-expect_refusal "release-check recusa versão diferente da do código" "MLNetworkLayer.VERSION" \
+expect_refusal "release-check recusa versão diferente da do código" "MLNetworkLayerVersion.current" \
     "$scripts/release-check.sh" 1.2.4 "$work/current"
 expect_refusal "release-check recusa versão sem seção no CHANGELOG" "CHANGELOG" \
     "$scripts/release-check.sh" 2.0.0 "$work/unlisted"
@@ -155,7 +155,7 @@ git -C "$repo" commit --quiet --allow-empty -m "não enviado"
 expect_refusal "release recusa main local diferente do remoto" "difere" release "$repo" true 1.2.3
 
 repo="$(new_repo mismatch)"
-expect_refusal "release recusa versão diferente da do código" "MLNetworkLayer.VERSION" release "$repo" true 9.9.9
+expect_refusal "release recusa versão diferente da do código" "MLNetworkLayerVersion.current" release "$repo" true 9.9.9
 remote_has_tag "$repo" 9.9.9 && flunk "versão divergente não pode gerar tag"
 
 echo
