@@ -1,6 +1,6 @@
 import Foundation
 
-///  HTTP Methods available for NetworkKit
+/// Métodos HTTP aceitos por ``Request``. O valor bruto é o texto enviado na requisição.
 public enum HTTPMethod: String, Sendable {
     ///The `CONNECT` method establishes a tunnel to the server identified by the target resource.
     case connect = "CONNECT"
