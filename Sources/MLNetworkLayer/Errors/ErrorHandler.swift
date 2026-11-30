@@ -3,6 +3,7 @@ public import Foundation
 /// Erro de domínio retornado por ``NetworkManager`` com mensagem amigável e metadados opcionais.
 ///
 /// Tipo valor ``Sendable``, adequado a repasse entre atores e tarefas após a conclusão da requisição.
+@available(*, deprecated, message: "Use NetworkError. Será removido na 5.0.")
 public struct ErrorHandler: LocalizedError, Sendable {
     /// Mensagem apresentada em ``LocalizedError/errorDescription``.
     var message: String

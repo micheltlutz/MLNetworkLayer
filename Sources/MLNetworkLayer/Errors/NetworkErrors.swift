@@ -1,6 +1,7 @@
 public import Foundation
 
 /// Erros de transporte, decodificação e URL usados pela camada de rede antes ou depois da resposta HTTP.
+@available(*, deprecated, message: "Use NetworkError. Será removido na 5.0.")
 public enum NetworkErrors: NSInteger, LocalizedError, NetworkErrorsProtocol {
     case decoderFailure = -1001
     case malformedUrl = -1002

@@ -5,6 +5,7 @@ import Testing
 struct NetworkManagerTests {
     /// Várias tarefas paralelas partilham o mesmo `NetworkManager` e alternam estratégias de data no decoder.
     @Test(.tags(.networking))
+    @available(*, deprecated)
     func concurrentDecodingWithSharedNetworkManager() async throws {
         let token = UUID().uuidString
         let json = #"{"id":1,"name":"Concurrent","email":"c@example.com"}"#
@@ -54,6 +55,7 @@ struct NetworkManagerTests {
     /// Chamado a partir do `MainActor`, o manager não pode decodificar na thread principal.
     @Test(.tags(.networking))
     @MainActor
+    @available(*, deprecated)
     func decodingRunsOffTheCallersActor() async throws {
         try await withMockedResponse(body: "{}") { manager, config, _ in
             let result: (ThreadProbe, ResponseHeader?) = try await manager.request(with: config)

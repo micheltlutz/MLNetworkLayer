@@ -4,6 +4,7 @@ import Testing
 
 struct RequestConfigTests {
     @Test
+    @available(*, deprecated)
     func requestConfigInitialization() {
         let config = RequestConfig(
             scheme: "https",
@@ -25,6 +26,7 @@ struct RequestConfigTests {
     }
 
     @Test
+    @available(*, deprecated)
     func requestConfigDefaultValues() {
         let config = RequestConfig(
             host: "api.example.com",
@@ -40,6 +42,7 @@ struct RequestConfigTests {
 
     /// Garante que o provider stub pode ser selecionado com `bundleClass` (exigido pela API).
     @Test
+    @available(*, deprecated)
     func requestConfigStubProvider() {
         let config = RequestConfig(
             host: "api.example.com",
@@ -53,6 +56,7 @@ struct RequestConfigTests {
     }
 
     @Test
+    @available(*, deprecated)
     func requestConfigCreatesValidURL() throws {
         let config = RequestConfig(
             scheme: "https",
@@ -67,6 +71,7 @@ struct RequestConfigTests {
     }
 
     @Test
+    @available(*, deprecated)
     func requestConfigWithQueryParameters() throws {
         let config = RequestConfig(
             host: "api.example.com",
@@ -83,6 +88,7 @@ struct RequestConfigTests {
     }
 
     @Test
+    @available(*, deprecated)
     func requestConfigWithBodyParameters() throws {
         let config = RequestConfig(
             host: "api.example.com",
@@ -98,6 +104,7 @@ struct RequestConfigTests {
     }
 
     @Test
+    @available(*, deprecated)
     func requestConfigWithPort() throws {
         let config = RequestConfig(
             host: "api.example.com",
@@ -111,6 +118,7 @@ struct RequestConfigTests {
     }
 
     @Test
+    @available(*, deprecated)
     func requestConfigWithHeaders() throws {
         let config = RequestConfig(
             host: "api.example.com",
@@ -137,11 +145,13 @@ struct RequestConfigTests {
         (HTTPMethod.connect, "CONNECT"),
         (HTTPMethod.trace, "TRACE")
     ])
+    @available(*, deprecated)
     func httpMethodRawValue(method: HTTPMethod, expected: String) {
         #expect(method.rawValue == expected)
     }
 
     @Test
+    @available(*, deprecated)
     func sendableConformance() async {
         let config = RequestConfig(
             host: "api.example.com",
@@ -151,6 +161,7 @@ struct RequestConfigTests {
     }
 
     @Test
+    @available(*, deprecated)
     func malformedURLCreation() throws {
         let config = RequestConfig(
             scheme: "https",
@@ -174,6 +185,7 @@ struct RequestConfigTests {
         (HTTPMethod.connect, "CONNECT"),
         (HTTPMethod.trace, "TRACE")
     ])
+    @available(*, deprecated)
     func configurationUsesHTTPMethodOnURLRequest(method: HTTPMethod, expected: String) throws {
         let config = RequestConfig(
             host: "api.example.com",

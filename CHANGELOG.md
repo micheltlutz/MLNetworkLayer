@@ -22,6 +22,18 @@ Em preparação para a 4.0.0.
 - `RetryMiddleware`: repete requisições idempotentes em falhas transitórias, com espera exponencial e cancelável (#14).
 - `LoggingMiddleware`: uma linha por requisição em `os.Logger`, sem corpos e com credenciais omitidas (#14).
 
+### Deprecated
+- A API da linha 3.x fica marcada como deprecated e sai na 5.0: `NetworkManager`, `NetworkManagerProtocol`, `RequestConfig`, `RequestConfigProtocol`, `NetworkRouteProtocol`, `ParameterEncoding`, `NetworkProviderType`, `ErrorHandler`, `NetworkErrors`, `NetworkErrorsProtocol`, `DefaultError`, `ResponseHeader` e `ResourceCreated` (#15).
+
+### Removido
+- **Breaking:** API de callback `request(with:completion:)`, `receive(on:)` e o parâmetro `queue` de `NetworkManager.init`, anunciados para remoção desde a 2.0 (#15).
+- **Breaking:** `enum MLNetworkLayer { case VERSION }`; a versão passa a ser `MLNetworkLayerVersion.current`. Um tipo com o nome do módulo impedia escrever `MLNetworkLayer.Request` (#17).
+- **Breaking:** `NetworkStub`, `ResponseErrors` e `RequestConfigProtocol.sampleData`, que não tinham uso (#17).
+- **Breaking:** as extensões em `Data` (`value`, `toString()`, `toBase64()`), `URLComponents.setQueryItems(with:)` e `URLRequest.curlString` deixam de ser públicas (#17).
+
+### Corrigido
+- O log de debug de `NetworkManager` removia as barras de URLs no JSON (`\/`); agora mostra `/` (#17).
+
 ### Alterado
 - **Breaking:** `swift-tools-version` 6.2 (Xcode 26+). As plataformas mínimas não mudam (#16).
 - O pacote adota `NonisolatedNonsendingByDefault`, `InferIsolatedConformances`, `ExistentialAny`, `InternalImportsByDefault` e `MemberImportVisibility` (#16).

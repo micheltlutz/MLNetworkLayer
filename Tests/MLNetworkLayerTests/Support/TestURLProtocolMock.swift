@@ -64,6 +64,7 @@ final class TestMockURLProtocol: URLProtocol {
     override func stopLoading() {}
 }
 
+@available(*, deprecated, message: "Cobre a API antiga, mantida até a 5.0.")
 func requestConfigAddingMockToken(_ config: RequestConfig, token: String) -> RequestConfig {
     var copy = config
     copy.headers[TestMockURLProtocolConstants.mockTokenHeaderField] = token

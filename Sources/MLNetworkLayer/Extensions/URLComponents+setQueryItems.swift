@@ -1,7 +1,7 @@
-public import Foundation
+import Foundation
 
 // Extension `URLComponents`
-public extension URLComponents {
+extension URLComponents {
 
     /// Transform `[String: Any]` Dictionary to `[URLQueryItem]`
     mutating func setQueryItems(with parameters: [String: Any]) {

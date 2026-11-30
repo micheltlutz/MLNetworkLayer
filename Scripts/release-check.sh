@@ -14,10 +14,10 @@ fail() {
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
     || fail "versão inválida '$version' (esperado X.Y.Z, sem prefixo v)"
 
-source_version="$(sed -nE 's/^[[:space:]]*case VERSION = "([^"]+)".*/\1/p' \
-    "$root/Sources/MLNetworkLayer/MLNetworkLayer.swift")"
+source_version="$(sed -nE 's/^[[:space:]]*public static let current = "([^"]+)".*/\1/p' \
+    "$root/Sources/MLNetworkLayer/MLNetworkLayerVersion.swift")"
 [[ "$source_version" == "$version" ]] \
-    || fail "MLNetworkLayer.VERSION é '$source_version', mas a versão pedida é '$version'"
+    || fail "MLNetworkLayerVersion.current é '$source_version', mas a versão pedida é '$version'"
 
 # Linhas entre "## [versão]" e o próximo "## [", sem linhas em branco nem "---" nas pontas.
 notes="$(awk -v version="$version" '

@@ -1,51 +1,64 @@
 # ``MLNetworkLayer``
 
-Camada de rede com `async`/`await`, decodificação JSON e erros tipados para Apple platforms.
+Camada de rede com `async`/`await`, rotas tipadas e erros tipados para as plataformas Apple.
 
 ## Visão geral
 
-Use ``NetworkManager`` com ``RequestConfig`` (ou outro tipo que adote ``RequestConfigProtocol``) para executar chamadas HTTP e decodificar respostas com `Codable`.
+Descreva cada rota com ``Request`` e execute-a com ``APIClient``:
 
-- **Versão:** a enum ``MLNetworkLayer`` expõe a versão semântica do módulo (atualmente **3.0.1**).
-- **Concorrência:** o manager é ``Sendable``; cada requisição usa um ``JSONDecoder`` próprio para evitar condições de corrida.
-- **Cancelamento:** no fluxo de rede, cancelar a `Task` que aguarda o método assíncrono `request(with:)` de ``NetworkManager`` cancela a requisição e lança `CancellationError`.
+```swift
+enum API {
+    static var users: Request<[User]> { .get("/users") }
+    static func delete(id: Int) -> Request<Void> { .delete("/users/\(id)") }
+}
+
+let client = APIClient(baseURL: URL(string: "https://api.example.com/v1")!)
+let users = try await client.send(API.users)
+```
+
+- **Erros:** tudo o que o cliente lança é ``NetworkError``, com o corpo da resposta de erro e o `DecodingError` preservados.
+- **Testes:** troque a rede por um ``HTTPTransport`` com respostas fixas.
+- **Autenticação, retry e log:** entram como ``Middleware``, sem tocar nas rotas.
+- **Concorrência:** rede e decodificação correm fora do actor de quem chama; veja <doc:ConcurrencyAndSafety>.
+- **Versão:** ``MLNetworkLayerVersion/current``.
+
+A API da linha 3.x (``NetworkManager``, ``RequestConfig``, ``ErrorHandler``) continua disponível, marcada como deprecated, e será removida na 5.0.
 
 ## Tópicos
 
-### Cliente (4.0)
+### Cliente
 - ``APIClient``
 - ``Request``
+- ``HTTPMethod``
 - ``HTTPResponse``
 - ``NetworkError``
 - ``HTTPFailure``
+
+### Transporte e middlewares
 - ``HTTPTransport``
 - ``URLSessionTransport``
 - ``TransportResponse``
-
-### Middlewares (4.0)
 - ``Middleware``
 - ``RetryMiddleware``
 - ``LoggingMiddleware``
 
-### Essenciais
+### Concorrência e segurança
+- <doc:ConcurrencyAndSafety>
+
+### Pacote
+- ``MLNetworkLayerVersion``
+
+### API antiga (deprecated)
 - ``NetworkManager``
 - ``NetworkManagerProtocol``
 - ``RequestConfig``
 - ``RequestConfigProtocol``
-- ``HTTPMethod``
+- ``NetworkRouteProtocol``
 - ``ParameterEncoding``
 - ``NetworkProviderType``
-
-### Erros e respostas
 - ``NetworkErrors``
+- ``NetworkErrorsProtocol``
 - ``ErrorHandler``
-- ``ResponseErrors``
 - ``DefaultError``
 - ``ResponseHeader``
 - ``ResourceCreated``
-
-### Concorrência e segurança
-- <doc:ConcurrencyAndSafety>
-
-### Extensões e utilitários
-- ``MLNetworkLayer``

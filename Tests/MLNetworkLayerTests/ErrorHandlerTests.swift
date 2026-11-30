@@ -4,18 +4,21 @@ import Testing
 
 struct ErrorHandlerTests {
     @Test
+    @available(*, deprecated)
     func errorHandlerWithNetworkError() {
         let error = ErrorHandler(defaultError: NetworkErrors.malformedUrl)
         #expect(error.errorDescription == NetworkErrors.malformedUrl.errorDescription)
     }
 
     @Test
+    @available(*, deprecated)
     func errorHandlerWithHTTPError() {
         let error = ErrorHandler(defaultError: NetworkErrors.HTTPErrors.notFound)
         #expect(error.errorDescription == NetworkErrors.HTTPErrors.notFound.errorDescription)
     }
 
     @Test
+    @available(*, deprecated)
     func errorHandlerWithCustomMessage() {
         let customMessage = "Custom error message"
         let error = ErrorHandler(message: customMessage)
@@ -23,6 +26,7 @@ struct ErrorHandlerTests {
     }
 
     @Test
+    @available(*, deprecated)
     func errorHandlerWithStatusCode() {
         let error = ErrorHandler(statusCode: 404, defaultError: NetworkErrors.HTTPErrors.notFound)
         #expect(error.code == 404)
@@ -30,6 +34,7 @@ struct ErrorHandlerTests {
 
     /// Corpo JSON de erro do servidor substitui a mensagem padrão e preenche `errorCode`.
     @Test
+    @available(*, deprecated)
     func errorHandlerDecodesMessageFromResponseBody() throws {
         let json = #"{"message":"Erro do servidor","code":"E_VALIDATION"}"#
         let data = try #require(json.data(using: .utf8))
@@ -40,6 +45,7 @@ struct ErrorHandlerTests {
     }
 
     @Test
+    @available(*, deprecated)
     func errorHandlerSendable() async {
         let error = ErrorHandler(defaultError: NetworkErrors.malformedUrl)
         #expect(error.errorDescription != nil)

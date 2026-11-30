@@ -8,6 +8,7 @@ public import Foundation
 /// Trate cada instância como **imutável durante a requisição**: não altere `parameters` ou
 /// `bundleClass` em paralelo enquanto uma chamada a ``NetworkManager`` está em curso; para
 /// novas requisições, prefira cópias ou valores novos.
+@available(*, deprecated, message: "Use APIClient e Request<Response>. Será removido na 5.0.")
 public struct RequestConfig: RequestConfigProtocol, @unchecked Sendable {
     /// The config's base `SCHEME` http, https.
     public var scheme: String
@@ -35,9 +36,6 @@ public struct RequestConfig: RequestConfigProtocol, @unchecked Sendable {
 
     /// The request `parametersEncoding` `.url` or `.body`
     public var parametersEncoding: ParameterEncoding
-
-    /// Sample data to stub request: * not used now is utils for UnitTests
-    public var sampleData: Data?
 
     /// Flag to print debug info in console
     public var debugMode: Bool

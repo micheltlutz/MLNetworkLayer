@@ -24,6 +24,7 @@ struct UnexpectedSuccess: Error {}
 
 /// Executa `operation` com um `NetworkManager` cuja sessão responde sempre com `status` e `body`,
 /// ou falha no transporte com `transportError`.
+@available(*, deprecated, message: "Cobre a API antiga, mantida até a 5.0.")
 func withMockedResponse<R>(
     status: Int = 200,
     body: String = "",
@@ -56,10 +57,7 @@ func withMockedResponse<R>(
 
     let configuration = URLSessionConfiguration.ephemeral
     configuration.protocolClasses = [TestMockURLProtocol.self]
-    let manager = NetworkManager(
-        queue: DispatchQueue(label: "MLNetworkLayerTests.callback"),
-        session: URLSession(configuration: configuration)
-    )
+    let manager = NetworkManager(session: URLSession(configuration: configuration))
 
     var config = RequestConfig(host: "api.test", path: "/resource", debugMode: false)
     configure(&config)
@@ -69,6 +67,7 @@ func withMockedResponse<R>(
 }
 
 /// Faz a requisição `async` e devolve o `ErrorHandler` lançado.
+@available(*, deprecated, message: "Cobre a API antiga, mantida até a 5.0.")
 func asyncRequestFailure(
     status: Int = 200,
     body: String = "",
