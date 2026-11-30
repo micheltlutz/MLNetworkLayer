@@ -111,6 +111,28 @@ struct APIClientRequestTests {
         #expect(transport.recorder.requests.map(\.httpMethod) == ["GET", "POST", "PUT", "PATCH", "DELETE"])
     }
 
+    /// O método tem de sair exatamente como no HTTP, incluindo os que o Foundation não normaliza
+    /// (`PATCH` e `TRACE` saíam em minúsculas na 3.0.0).
+    @Test(arguments: [
+        (HTTPMethod.get, "GET"),
+        (HTTPMethod.post, "POST"),
+        (HTTPMethod.put, "PUT"),
+        (HTTPMethod.patch, "PATCH"),
+        (HTTPMethod.delete, "DELETE"),
+        (HTTPMethod.head, "HEAD"),
+        (HTTPMethod.options, "OPTIONS"),
+        (HTTPMethod.connect, "CONNECT"),
+        (HTTPMethod.trace, "TRACE")
+    ])
+    func sendsExactHTTPMethodOnTheWire(method: HTTPMethod, expected: String) async throws {
+        let transport = StubTransport()
+        let client = try makeClient(transport)
+
+        try await client.send(Request<Void>(method, "/resource"))
+
+        #expect(transport.recorder.requests.first?.httpMethod == expected)
+    }
+
     @Test
     func encodesBodyWithClientEncoder() async throws {
         let transport = StubTransport(body: #"{"id":7,"publishedAt":"2026-11-30T10:00:00Z"}"#)
